@@ -52,8 +52,7 @@ interface TextIndex {
 let query = "";
 let ranges: Range[] = [];
 let current = -1;
-/** Text index for one open bar, reused across keystrokes. */
-let bar: { root: HTMLElement; input: HTMLInputElement; count: HTMLElement; index: TextIndex } | null = null;
+let bar: { root: HTMLElement; input: HTMLInputElement; count: HTMLElement } | null = null;
 
 function buildIndex(): TextIndex {
   const nodes: Text[] = [];
@@ -105,10 +104,12 @@ function compile(q: string): RegExp | null {
   return new RegExp(source, /\p{Lu}/u.test(q) ? "gu" : "giu");
 }
 
-/** Rendered matches of `q`, in document order. */
-function search(q: string, index: TextIndex): Range[] {
+/** Rendered matches of `q` in the page as it is now, in document order. */
+function search(q: string): Range[] {
   const re = compile(q);
   if (!re) return [];
+  // Indexed afresh every time: a page may change at any moment, and offsets into old text would be wrong.
+  const index = buildIndex();
   const found: Range[] = [];
   for (let m = re.exec(index.text); m && found.length < MAX_MATCHES; m = re.exec(index.text)) {
     // Blank-trimmed queries cannot start or end on a block separator, so both ends map to text nodes.
@@ -169,7 +170,7 @@ function accept(range: Range): void {
 /** First match at or after `anchor` in document order; without one, the first match not above the viewport. */
 function startingMatch(anchor: Range | undefined): number {
   if (ranges.length === 0) return -1;
-  const i = anchor?.startContainer.isConnected
+  const i = anchor
     ? ranges.findIndex((r) => r.compareBoundaryPoints(Range.START_TO_START, anchor) >= 0)
     : ranges.findIndex((r) => r.getBoundingClientRect().bottom >= 0);
   return i >= 0 ? i : 0;
@@ -198,7 +199,7 @@ export function startFind(initial: string): void {
   }
   root.append(prompt, input, count);
   stub.overlay().append(root);
-  bar = { root, input, count, index: buildIndex() };
+  bar = { root, input, count };
   input.focus();
   if (initial) onFindInput();
 }
@@ -207,7 +208,7 @@ export function onFindInput(): void {
   if (!bar) return;
   const anchor = ranges[current];
   query = bar.input.value;
-  ranges = search(query, bar.index);
+  ranges = search(query);
   current = startingMatch(anchor);
   paint();
   if (current >= 0) reveal(ranges[current]!);
@@ -251,14 +252,15 @@ export function findNext(forward: boolean): void {
   const stub = globalThis.__vimiumlike_stub!;
   if (!query.trim()) return stub.hud("No search yet", 1500);
   const selection = getSelection();
+  // Ranges are live: if the current match was removed from the page, its range marks where it was.
   const anchor = ranges[current] ?? (selection?.rangeCount ? selection.getRangeAt(0) : undefined);
-  if (ranges.length === 0 || !ranges[0]!.startContainer.isConnected) ranges = search(query, buildIndex());
+  ranges = search(query);
   if (ranges.length === 0) {
     clearFind();
     return stub.hud(`No matches for “${query}”`, 2000);
   }
   let next: number;
-  if (!anchor?.startContainer.isConnected) next = startingMatch(undefined);
+  if (!anchor) next = startingMatch(undefined);
   else if (forward) next = ranges.findIndex((r) => r.compareBoundaryPoints(Range.START_TO_START, anchor) > 0);
   else next = ranges.findLastIndex((r) => r.compareBoundaryPoints(Range.START_TO_START, anchor) < 0);
   if (next < 0) {

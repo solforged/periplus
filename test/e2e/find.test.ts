@@ -123,6 +123,16 @@ test("the count follows the query as it is typed and edited", async () => {
   expect((await highlights(page)).all).toBe(3);
 });
 
+test("text that changes while the bar is open is searched as it is now", async () => {
+  const page = await env().open("/find.html");
+  await openFind(page);
+  await page.evaluate(() => {
+    document.body.innerHTML = "<p>short</p><p>needle</p>";
+  });
+  await keys(page, "needle");
+  await until(async () => (await findCount(page)) === "1/1", { message: "the count to read 1/1" });
+});
+
 test("highlights: every visible match is in vimiumlike-find, exactly the current one in vimiumlike-find-current", async () => {
   const page = await env().open("/find.html");
   await search(page, "needle", "1/3");
@@ -223,6 +233,21 @@ test("in normal mode after a search, Escape reaches the page and clears the high
   await page.keyboard.press("Escape");
   await until(async () => (await highlights(page)).all === 0, { message: "Escape to clear the highlights" });
   expect((await pageKeys(page)).filter((k) => k.key === "Escape")).toEqual([{ key: "Escape", prevented: false }]);
+});
+
+test("n finds matches in content that replaced the searched page", async () => {
+  const page = await env().open("/find.html");
+  await search(page, "needle", "1/3");
+  await page.keyboard.press("Enter");
+  await waitForMode(page, "normal");
+  await page.evaluate(() => {
+    document.body.innerHTML = '<p data-m="a">needle</p><p data-m="b">needle</p>';
+  });
+  await keys(page, "n");
+  await waitSelected(page, "a");
+  await keys(page, "n");
+  await waitSelected(page, "b");
+  expect((await highlights(page)).all).toBe(2);
 });
 
 test("the page's own listeners receive nothing while typing in the bar", async () => {
