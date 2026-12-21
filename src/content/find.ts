@@ -3,6 +3,7 @@
 // the page. The page can still read CSS.highlights, i.e. which ranges are highlighted.
 import { request } from "./io";
 import { hud, overlay, releaseOverlay } from "./overlay";
+import { finishScroll } from "./scroll";
 
 const ALL = "vimiumlike-find";
 const CURRENT = "vimiumlike-find-current";
@@ -187,6 +188,7 @@ export function isFindOpen(): boolean {
 }
 
 export function startFind(): void {
+  finishScroll(); // searching starts from what is on screen
   if (!styled) {
     void request({ kind: "findStyles" }).then((reply) => {
       styled = reply.ok;
@@ -259,6 +261,7 @@ export function findKey(event: KeyboardEvent): boolean {
 /** Moves to the next or previous match of the last query. */
 export function findNext(forward: boolean): void {
   if (!query.trim()) return hud("No search yet", 1500);
+  finishScroll(); // or a jump still under way would leave the match again
   const selection = getSelection();
   // Ranges are live: if the current match was removed from the page, its range marks where it was.
   const anchor = ranges[current] ?? (selection?.rangeCount ? selection.getRangeAt(0) : undefined);

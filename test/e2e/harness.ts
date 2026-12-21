@@ -219,7 +219,7 @@ export function scrollOf(page: Page, selector?: string): Promise<ScrollState> {
   }, selector);
 }
 
-/** Waits until the scroll position has stopped moving (smooth scrolling included), then returns it. */
+/** Waits until the scroll position has stopped moving, then returns it. Fails if it never stops. */
 export async function settled(page: Page, selector?: string): Promise<ScrollState> {
   await page.evaluate(async (sel) => {
     const el = sel ? document.querySelector(sel) : document.scrollingElement;
@@ -227,7 +227,8 @@ export async function settled(page: Page, selector?: string): Promise<ScrollStat
     let last = el.scrollTop;
     let stable = 0;
     const deadline = performance.now() + 4000;
-    while (stable < 8 && performance.now() < deadline) {
+    while (stable < 8) {
+      if (performance.now() > deadline) throw new Error("the page keeps scrolling");
       const tick = Promise.withResolvers<void>();
       setTimeout(tick.resolve, 20);
       await tick.promise;

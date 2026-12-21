@@ -8,7 +8,7 @@ import { hintKey, isHinting, startHints, stopHints } from "./hints";
 import { copy, request } from "./io";
 import { buildTrie, keyName, KeyMatcher } from "./keys";
 import { hud, isOverlayTarget, removeOverlay } from "./overlay";
-import { glideStart, glideStop, scrollBy, scrollToEdge, trackInteraction, type Axis } from "./scroll";
+import { releaseScroll, scrollHalfPage, scrollLine, scrollToEdge, trackInteraction } from "./scroll";
 
 /** Left in the isolated world so that the content script of a newer build can replace this one. */
 interface Installed {
@@ -108,20 +108,15 @@ function install(): void {
     first.scrollIntoView({ block: "center" });
   };
 
-  const step = (axis: Axis, dir: number, event: KeyboardEvent): void => {
-    if (event.repeat) glideStart(axis, dir, event.code);
-    else scrollBy(axis, dir * config.scrollStep);
-  };
-
   const ACTIONS: Record<Command, (event: KeyboardEvent) => void> = {
-    scrollDown: (e) => step("y", 1, e),
-    scrollUp: (e) => step("y", -1, e),
-    scrollLeft: (e) => step("x", -1, e),
-    scrollRight: (e) => step("x", 1, e),
-    scrollHalfDown: () => scrollBy("y", innerHeight / 2),
-    scrollHalfUp: () => scrollBy("y", -innerHeight / 2),
-    scrollTop: () => scrollToEdge("y", "start"),
-    scrollBottom: () => scrollToEdge("y", "end"),
+    scrollDown: (e) => scrollLine("y", 1, e.code),
+    scrollUp: (e) => scrollLine("y", -1, e.code),
+    scrollLeft: (e) => scrollLine("x", -1, e.code),
+    scrollRight: (e) => scrollLine("x", 1, e.code),
+    scrollHalfDown: (e) => scrollHalfPage(1, e.code),
+    scrollHalfUp: (e) => scrollHalfPage(-1, e.code),
+    scrollTop: () => scrollToEdge("top"),
+    scrollBottom: () => scrollToEdge("bottom"),
     hintOpen: () => startHints("open"),
     hintOpenNewTab: () => startHints("newTab"),
     hintYank: () => startHints("yank"),
@@ -152,6 +147,7 @@ function install(): void {
   const handleKeydown = (event: KeyboardEvent): void => {
     if (!event.isTrusted) return;
     if (!chrome.runtime?.id) return teardown(); // orphaned by an extension reload
+    if (!event.repeat) releaseScroll(); // macOS sends no keyup for a key let go while Command is down
     if (isHinting()) {
       if (hintKey(event)) consume(event);
       return;
@@ -209,7 +205,7 @@ function install(): void {
 
   const onKeyup = (event: KeyboardEvent): void => {
     if (!event.isTrusted) return;
-    glideStop(event.code);
+    releaseScroll(event.code);
     if (!swallowed.delete(event.code)) return;
     event.preventDefault();
     event.stopImmediatePropagation();
@@ -223,7 +219,7 @@ function install(): void {
 
   const onWindowBlur = (event: Event): void => {
     if (event.target !== window) return;
-    glideStop();
+    releaseScroll();
     swallowed.clear();
   };
 
@@ -271,7 +267,7 @@ function install(): void {
     for (const [type, fn, capture] of listeners) window.removeEventListener(type, fn as EventListener, capture);
     chrome.runtime?.onMessage.removeListener(onMessage);
     closeAll();
-    glideStop();
+    releaseScroll();
     removeOverlay();
     if (globalThis.__vimiumlike === installed) globalThis.__vimiumlike = undefined;
   };

@@ -6,6 +6,7 @@ import { deepElementFromPoint } from "./dom";
 import { perform, request } from "./io";
 import { hintLabels } from "./labels";
 import { hud, overlay, releaseOverlay } from "./overlay";
+import { finishScroll } from "./scroll";
 
 interface Marker {
   label: string;
@@ -84,6 +85,7 @@ async function addFrameHints(to: Session, embeds: Found["embeds"], prefix: strin
 }
 
 export function startHints(mode: HintMode): void {
+  finishScroll(); // or the page would move away under the hints
   const { targets, embeds } = collectTargets();
   if (targets.length === 0 && embeds.length === 0) return hud(NOTHING, 1500);
   // Hints in iframes arrive a little later. Labels on screen must not change by then, so one label is
