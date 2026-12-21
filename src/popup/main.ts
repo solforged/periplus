@@ -180,7 +180,7 @@ async function gather(query: string, tokens: string[]): Promise<Item[]> {
 
 async function loadHelp(): Promise<void> {
   const keysByCommand = new Map<Command, string[]>();
-  for (const [keys, command] of Object.entries(config.keymap) as [string, Command][]) {
+  for (const [keys, command] of Object.entries(config.keymap)) {
     keysByCommand.set(command, [...(keysByCommand.get(command) ?? []), keys]);
   }
   // COMMANDS is declared in a sensible order (scrolling, hints, history, tabs, omnibar).

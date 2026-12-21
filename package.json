@@ -7,7 +7,7 @@
     "build": "bun scripts/build.ts",
     "build:test": "bun scripts/build.ts --test",
     "check": "tsc --noEmit && oxlint src scripts test",
-    "test": "bun test src",
+    "test": "bun test src scripts",
     "e2e": "bun run build:test && bun test --timeout 30000 test/e2e",
     "bench": "bun run build:test && bun test/bench/own.ts",
     "bench:compare": "bun scripts/build.ts --bench && bun test/bench/compare.ts"

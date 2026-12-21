@@ -114,7 +114,7 @@ export async function launch(generated: Record<string, string> = {}): Promise<En
   const session = await launchSession({ extension: EXTENSION_DIR, generated });
   try {
     const ctx = session.context;
-    const isOurs = (w: Worker): boolean => w.url().startsWith("chrome-extension://") && w.url().endsWith("/background.js");
+    const isOurs = (w: Worker): boolean => /^chrome-extension:\/\/\w+\/background-\w+\.js$/.test(w.url());
     const sw = ctx.serviceWorkers().find(isOurs) ?? (await ctx.waitForEvent("serviceworker", { predicate: isOurs, timeout: 15_000 }));
     const extensionId = new URL(sw.url()).host;
 

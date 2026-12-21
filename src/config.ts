@@ -1,29 +1,38 @@
 import type { Command } from "./shared/commands";
 
 /**
- * Compiled into every bundle and the generated manifest. There is no runtime settings store:
- * change this file (later: a Nix-generated JSON) and rebuild.
+ * How a site is treated. "off": nothing runs there. Otherwise the site's own shortcuts come first: a key acts
+ * only if the page leaves it alone, which it shows by not canceling the event. `pageKeys` always go to the
+ * page: those it acts on without canceling them, or may. The focus-page shortcut (Alt+Shift+K) gives the
+ * next command to vimiumlike all the same.
  */
-export const config = {
+export type Site = "off" | { pageKeys: string };
+
+export interface Config {
   /** Characters used for link-hint labels, most comfortable first. */
-  hintChars: "sadfjklewcmpgh",
+  hintChars: string;
   /** Pixels per `j`/`k` tap. */
+  scrollStep: number;
+  /** By Chrome match pattern. */
+  sites: Record<string, Site>;
+  /** Commands by the keys typed for them. */
+  keymap: Record<string, Command>;
+}
+
+/**
+ * The defaults. There is no runtime settings store: the build puts settings over these (scripts/settings.ts)
+ * and compiles the result into every bundle in place of this module.
+ */
+export const config: Config = {
+  hintChars: "sadfjklewcmpgh",
   scrollStep: 60,
-  /** Sites where the content script is never injected (Chrome match patterns). */
-  excludeMatches: [
-    "https://accounts.google.com/*",
-    "https://account.proton.me/*",
-  ],
-  /**
-   * Sites whose own shortcuts come first: a key acts here only if the page leaves it alone, which it shows
-   * by not canceling the event. `keys` always go to the page: those it acts on without canceling them, or
-   * may. The focus-page shortcut (Alt+Shift+K) gives the next command to vimiumlike all the same.
-   */
-  pageFirst: [
-    { match: "https://app.hey.com/*", keys: "x" }, // selects a thread; here it would close the tab
-    { match: "https://muse.ai/*", keys: "" },
-    { match: "https://read.readwise.io/*", keys: "bdfghlnortuyGHJLNOTX" },
-  ],
+  sites: {
+    "https://accounts.google.com/*": "off",
+    "https://account.proton.me/*": "off",
+    "https://app.hey.com/*": { pageKeys: "x" }, // selects a thread; here it would close the tab
+    "https://muse.ai/*": { pageKeys: "" },
+    "https://read.readwise.io/*": { pageKeys: "bdfghlnortuyGHJLNOTX" },
+  },
   keymap: {
     j: "scrollDown",
     k: "scrollUp",
@@ -57,5 +66,5 @@ export const config = {
     b: "omnibarBookmarks",
     "?": "help",
     i: "insertMode",
-  } satisfies Record<string, Command>,
-} as const;
+  },
+};

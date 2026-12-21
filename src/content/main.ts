@@ -23,7 +23,7 @@ declare global {
   var __vimiumlike: Installed | undefined;
   /** True in `--test` builds: open shadow roots and data-vl-* attributes for the e2e harness. */
   const __TEST__: boolean;
-  /** Unique per build. */
+  /** Names the sources and settings the build was made from. */
   const __BUILD_ID__: string;
 }
 
@@ -55,8 +55,6 @@ const ISOLATED_EVENTS = [
   "click",
 ];
 
-const PAGE_FIRST = [...config.pageFirst, ...(__TEST__ ? [{ match: "http://page-first.localhost/*", keys: "d" }] : [])];
-
 const TEXT_FIELDS =
   'input:not([type=hidden]):not([disabled]):not([readonly]), textarea:not([disabled]):not([readonly]), [contenteditable]:not([contenteditable="false"])';
 
@@ -68,8 +66,10 @@ function install(): void {
   let mode: Mode = "normal";
   let torn = false;
   const matcher = new KeyMatcher(buildTrie(config.keymap));
-  /** Set on sites whose own shortcuts come first. */
-  const pageFirst = PAGE_FIRST.find((site) => matchPatternRegExp(site.match).test(location.href));
+  /** On a site whose own shortcuts come first: the keys that always go to the page. */
+  let pageKeys: string | null = null;
+  for (const [pattern, site] of Object.entries(config.sites))
+    if (site !== "off" && matchPatternRegExp(pattern).test(location.href)) pageKeys = (pageKeys ?? "") + site.pageKeys;
   /** On such a site: the next command is ours even so. */
   let borrowed = false;
   /** KeyboardEvent.code of consumed keydowns, so the matching keyups are consumed too. */
@@ -216,8 +216,8 @@ function install(): void {
       }
       return;
     }
-    if (!pageFirst || borrowed) return act(event, name);
-    if (pageFirst.keys.includes(name)) return resetPending();
+    if (pageKeys === null || borrowed) return act(event, name);
+    if (pageKeys.includes(name)) return resetPending();
     window.addEventListener("keydown", afterPage); // added anew for each key, so that it comes last
   };
 
@@ -271,7 +271,7 @@ function install(): void {
     if (top instanceof HTMLElement && top !== document.body) top.blur();
     window.focus();
     if (mode === "insert") mode = "normal";
-    if (!pageFirst || mode === "paused") return hud("Keys: vimiumlike", 1000);
+    if (pageKeys === null || mode === "paused") return hud("Keys: vimiumlike", 1000);
     borrowed = true;
     hud("Next command: vimiumlike");
   };

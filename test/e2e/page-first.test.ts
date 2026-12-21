@@ -1,5 +1,5 @@
-// Sites in config.pageFirst: their own shortcuts come first. The test build adds page-first.localhost, with "d" as
-// a key that always goes to the page. page-first.html takes "j" (cancels it), "G" (stops it), and "i" (moves focus).
+// Sites whose own shortcuts come first. The test build adds page-first.localhost, with "d" as a key that always
+// goes to the page. page-first.html takes "j" (cancels it), "G" (stops it), and "i" (moves focus).
 import { expect, test } from "bun:test";
 import type { Page } from "playwright-core";
 import { config } from "../../src/config";
