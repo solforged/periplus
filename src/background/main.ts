@@ -64,11 +64,19 @@ async function handle(request: ContentRequest, tab: chrome.tabs.Tab & { id: numb
   }
 }
 
+/** scripts/install.sh replaces the files of a running extension: loads the new ones, if there are any. */
+async function loadNewBuild(): Promise<void> {
+  const response = await fetch(chrome.runtime.getURL("manifest.json"));
+  const onDisk: chrome.runtime.Manifest = await response.json();
+  if (onDisk.version !== chrome.runtime.getManifest().version) chrome.runtime.reload();
+}
+
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   const request = parseContentRequest(message);
   const tab = sender.tab;
   // Only our own top-frame content scripts may ask for anything.
   if (!request || sender.id !== chrome.runtime.id || tab?.id === undefined || sender.frameId !== 0) return false;
+  setTimeout(loadNewBuild, 1000); // by then this request is done
   handle(request, { ...tab, id: tab.id }).then(
     (value) => sendResponse({ ok: true, value } satisfies Reply<unknown>),
     (err: unknown) => sendResponse({ ok: false, error: err instanceof Error ? err.message : String(err) } satisfies Reply<unknown>),

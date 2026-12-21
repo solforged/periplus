@@ -1,5 +1,5 @@
 {
-  description = "Bun project devShell (Bun and oxlint)";
+  description = "Small, fast keyboard navigation extension for Brave and Chromium";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
@@ -14,10 +14,16 @@
       forAllSystems = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
     in
     {
+      packages = forAllSystems (pkgs: rec {
+        vimiumlike = pkgs.callPackage ./package.nix { };
+        default = vimiumlike;
+      });
+
       devShells = forAllSystems (pkgs: {
         default = pkgs.mkShellNoCC {
           packages = [
             pkgs.bun
+            pkgs.jq
             pkgs.oxlint
           ];
 
