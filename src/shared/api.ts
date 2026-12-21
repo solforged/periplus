@@ -36,8 +36,22 @@ export interface StubApi {
 export interface EngineApi {
   buildId: string;
   startHints(mode: HintMode): void;
-  /** Returns true if the key was consumed. Only called while a mode started by the engine is active. */
+  /** Opens the find bar with `initial` as the query (keys typed while the engine loaded). */
+  startFind(initial: string): void;
+  /** The find bar's text changed. */
+  onFindInput(): void;
+  /** Moves to the next or previous match of the last query, searching again if needed. */
+  findNext(forward: boolean): void;
+  /** Closes the find bar if open, keeping highlights. */
+  closeFind(): void;
+  /** Removes find highlights. */
+  clearFind(): void;
+  /**
+   * Handles a key while hints are shown or the find bar has focus. True means the stub should
+   * prevent the default action (hints: consume entirely); false lets it through.
+   */
   onKey(key: Key): boolean;
+  /** Ends any engine mode. */
   stop(): void;
 }
 

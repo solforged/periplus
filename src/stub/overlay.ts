@@ -15,6 +15,13 @@ const CSS = `
   padding: 0 3px; box-shadow: 0 1px 3px rgb(0 0 0 / 0.3); text-transform: uppercase; white-space: nowrap;
 }
 .hint .typed { opacity: 0.35; }
+.find {
+  position: fixed; left: 8px; bottom: 8px; display: flex; align-items: center; gap: 6px; pointer-events: auto;
+  font: 13px/1.4 ui-monospace, Menlo, monospace; color: #eee; background: rgb(28 28 30 / 0.95);
+  padding: 4px 10px; border-radius: 6px; box-shadow: 0 2px 8px rgb(0 0 0 / 0.4);
+}
+.find input { all: unset; width: 32ch; color: inherit; caret-color: #ffc542; }
+.find .count { color: #a8a8a8; white-space: nowrap; }
 `;
 
 const HOST_STYLE = [
@@ -84,6 +91,11 @@ export function hud(text: string, ms?: number): void {
   hudEl!.textContent = text;
   hudEl!.hidden = false;
   if (ms !== undefined) hudTimer = window.setTimeout(() => hud(""), ms);
+}
+
+/** True for events from inside the overlay (they are retargeted to the host outside the shadow root). */
+export function isOverlayTarget(target: EventTarget | null): boolean {
+  return host !== null && target === host;
 }
 
 export function removeOverlay(): void {

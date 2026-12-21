@@ -1,0 +1,8 @@
+/* Injected with the engine via chrome.scripting.insertCSS; ::highlight() must be styled at document level. */
+::highlight(vimiumlike-find) {
+  background-color: rgb(255 214 0 / 0.45);
+}
+::highlight(vimiumlike-find-current) {
+  background-color: rgb(255 140 0 / 0.9);
+  color: black;
+}

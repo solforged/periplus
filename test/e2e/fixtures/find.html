@@ -1,0 +1,27 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Find</title>
+<style>
+  body { margin: 0; padding: 8px; font: 16px/1.5 sans-serif; }
+  .gap { height: 1600px; }
+</style>
+<script src="/keylog.js"></script>
+<script src="/eventlog.js"></script>
+<h1>Find fixture</h1>
+<p data-m="0">The first needle sits near the top.</p>
+<p>a lowercase zebra, a Zebra, and a ZEBRA.</p>
+<p>foo<b>bar</b>baz crosses an inline boundary.</p>
+<p>end</p><p>start</p>
+<p>alpha   beta</p>
+<p>gamma
+		delta</p>
+<p>One visible phantom.</p>
+<div style="display: none"><p>a phantom <span>phantom</span> inside a hidden subtree</p></div>
+<input id="page-input" type="text" />
+<div class="gap"></div>
+<p data-m="1">The second needle sits in the middle.</p>
+<div class="gap"></div>
+<p data-m="2">The third <a id="needle-link" href="#needle-target">needle link</a> sits low.</p>
+<div class="gap"></div>
+<p><a id="target-link" href="#t">linkword</a> is far down.</p>
+<div class="gap"></div>

@@ -44,9 +44,14 @@ async function handle(request: ContentRequest, tab: chrome.tabs.Tab & { id: numb
         throw err;
       }
       return { ok: true };
-    case "loadEngine":
-      await chrome.scripting.executeScript({ target: { tabId: tab.id, frameIds: [0] }, files: ["engine.js"] });
+    case "loadEngine": {
+      const target = { tabId: tab.id, frameIds: [0] };
+      await Promise.all([
+        chrome.scripting.executeScript({ target, files: ["engine.js"] }),
+        chrome.scripting.insertCSS({ target, files: ["engine.css"] }),
+      ]);
       return { ok: true };
+    }
     case "paused":
       await chrome.action.setBadgeText({ tabId: tab.id, text: request.paused ? "II" : "" });
       return { ok: true };

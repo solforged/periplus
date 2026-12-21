@@ -1,15 +1,40 @@
 // Resident content script: top frame only, document_start. Kept small; link hints live in the
 // engine, which is injected on first use. Rule: when unsure, a key belongs to the page.
 import { config } from "../config";
-import type { HintMode, Key, StubApi } from "../shared/api";
+import type { EngineApi, HintMode, Key, StubApi } from "../shared/api";
 import type { Command } from "../shared/commands";
 import { deepActiveElement, isTextEntry, ownsKeys } from "../shared/dom";
 import { parseBackgroundMessage, type ContentRequest, type Reply } from "../shared/messages";
 import { buildTrie, keyName, KeyMatcher } from "./keys";
-import { hud, overlay, releaseOverlay, removeOverlay } from "./overlay";
+import { hud, isOverlayTarget, overlay, releaseOverlay, removeOverlay } from "./overlay";
 import { glideStart, glideStop, scrollBy, scrollToEdge, trackInteraction, type Axis } from "./scroll";
 
-type Mode = "normal" | "insert" | "paused" | "hints";
+type Mode = "normal" | "insert" | "paused" | "hints" | "find";
+
+/**
+ * Events from the find bar are stopped before any page listener runs (ours are registered at
+ * document_start), so the page sees neither the query nor keystrokes that would trigger its shortcuts.
+ * Stopping propagation does not cancel the default action, so typing still edits the bar.
+ */
+const ISOLATED_EVENTS = [
+  "keyup",
+  "keypress",
+  "beforeinput",
+  "input",
+  "compositionstart",
+  "compositionupdate",
+  "compositionend",
+  "focusin",
+  "focusout",
+  "paste",
+  "copy",
+  "cut",
+  "pointerdown",
+  "pointerup",
+  "mousedown",
+  "mouseup",
+  "click",
+];
 
 const TEXT_FIELDS =
   'input:not([type=hidden]):not([disabled]):not([readonly]), textarea:not([disabled]):not([readonly]), [contenteditable]:not([contenteditable="false"])';
@@ -71,22 +96,40 @@ function install(): void {
     );
   };
 
-  const startHints = (hintMode: HintMode): void => {
-    setMode("hints");
+  /** The engine from this build, if it has been injected into this page. */
+  const currentEngine = (): EngineApi | undefined => {
     const engine = globalThis.__vimiumlike_engine;
-    if (engine?.buildId === __BUILD_ID__) return engine.startHints(hintMode);
+    return engine?.buildId === __BUILD_ID__ ? engine : undefined;
+  };
+
+  /** Enters an engine mode, injecting the engine first if needed. Keys typed meanwhile are queued for `start`. */
+  const runEngine = (next: "hints" | "find", start: (engine: EngineApi, queued: Key[]) => void): void => {
+    setMode(next);
+    const engine = currentEngine();
+    if (engine) return start(engine, []);
     engineQueue = [];
     void send({ kind: "loadEngine" }).then((reply) => {
       const queued = engineQueue ?? [];
       engineQueue = null;
-      const loaded = globalThis.__vimiumlike_engine;
-      if (!reply.ok || loaded?.buildId !== __BUILD_ID__) {
+      const loaded = currentEngine();
+      if (!reply.ok || !loaded) {
         setMode("normal");
-        return hud(reply.ok ? "Hint engine failed to load" : reply.error, 3000);
+        return hud(reply.ok ? "Engine failed to load" : reply.error, 3000);
       }
-      loaded.startHints(hintMode);
-      for (const key of queued) if (mode === "hints") loaded.onKey(key);
+      if (mode === next) start(loaded, queued);
     });
+  };
+
+  const startHints = (hintMode: HintMode): void =>
+    runEngine("hints", (engine, queued) => {
+      engine.startHints(hintMode);
+      for (const key of queued) if (mode === "hints") engine.onKey(key);
+    });
+
+  const findAgain = (forward: boolean): void => {
+    const engine = currentEngine();
+    if (engine) engine.findNext(forward);
+    else hud("No search yet", 1500);
   };
 
   const focusFirstInput = (): void => {
@@ -121,6 +164,18 @@ function install(): void {
     hintOpenNewTab: () => startHints("newTab"),
     hintYank: () => startHints("yank"),
     focusInput: focusFirstInput,
+    // Printable keys typed while the engine loads become the start of the query.
+    find: () =>
+      runEngine("find", (engine, queued) =>
+        engine.startFind(
+          queued
+            .map((k) => k.key)
+            .filter((k) => k.length === 1)
+            .join(""),
+        ),
+      ),
+    findNext: () => findAgain(true),
+    findPrev: () => findAgain(false),
     yankUrl: () => copy(location.href, "Copied page URL"),
     historyBack: () => history.back(),
     historyForward: () => history.forward(),
@@ -144,17 +199,27 @@ function install(): void {
   const onKeydown = (event: KeyboardEvent): void => {
     if (!event.isTrusted) return;
     if (!chrome.runtime?.id) return teardown(); // orphaned by an extension reload
-    if (mode === "hints") {
+    if (mode === "hints" || mode === "find") {
       const key: Key = { key: event.key, modified: event.ctrlKey || event.altKey || event.metaKey };
       if (engineQueue) {
         if (!key.modified) {
           engineQueue.push(key);
           consume(event);
         }
-      } else if (globalThis.__vimiumlike_engine?.onKey(key)) {
-        consume(event);
+        return;
       }
-      return;
+      const engine = currentEngine();
+      if (mode === "hints") {
+        if (engine?.onKey(key)) consume(event);
+        return;
+      }
+      if (isOverlayTarget(event.target)) {
+        if (engine?.onKey(key)) consume(event);
+        else event.stopImmediatePropagation(); // typing: hidden from the page, still edits the bar
+        return;
+      }
+      // Focus left the find bar (a click into the page): close it, then treat the key normally.
+      engine?.closeFind();
     }
     if (mode === "paused") return;
     if (mode === "insert") {
@@ -170,7 +235,10 @@ function install(): void {
     if (active && ownsKeys(active)) return resetPending();
     const name = keyName(event);
     if (name === null) {
-      if (event.key === "Escape") resetPending();
+      if (event.key === "Escape") {
+        resetPending();
+        currentEngine()?.clearFind();
+      }
       return;
     }
     const wasPending = matcher.isPending;
@@ -196,6 +264,12 @@ function install(): void {
     if (!swallowed.delete(event.code)) return;
     event.preventDefault();
     event.stopImmediatePropagation();
+  };
+
+  const isolate = (event: Event): void => {
+    if (!isOverlayTarget(event.target)) return;
+    event.stopImmediatePropagation();
+    if (event.type === "input") currentEngine()?.onFindInput();
   };
 
   const onWindowBlur = (event: Event): void => {
@@ -232,6 +306,7 @@ function install(): void {
   };
 
   const listeners: [string, (event: never) => void, boolean][] = [
+    ...ISOLATED_EVENTS.map((type): [string, (event: never) => void, boolean] => [type, isolate, true]),
     ["keydown", onKeydown, true],
     ["keydown", onKeydownLate, false],
     ["keyup", onKeyup, true],
