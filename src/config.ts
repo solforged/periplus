@@ -4,7 +4,7 @@ import type { Command } from "./shared/commands";
  * How a site is treated. "off": nothing runs there. Otherwise the site's own shortcuts come first: a key acts
  * only if the page leaves it alone, which it shows by not canceling the event. `pageKeys` always go to the
  * page: those it acts on without canceling them, or may. The focus-page shortcut (Alt+Shift+K) gives the
- * next command to vimiumlike all the same.
+ * next command to periplus all the same.
  */
 export type Site = "off" | { pageKeys: string };
 

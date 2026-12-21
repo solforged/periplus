@@ -1,0 +1,2 @@
+# The extension's public key in the manifest. Not a secret: nobody has the private half.
+925865a04114d111eaf74dfdfb1179190954f12d:scripts/build.ts:generic-api-key:49

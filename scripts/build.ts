@@ -1,6 +1,6 @@
 // Builds the unpacked extension: bun scripts/build.ts [--test | --bench] [--settings FILE] [--out DIR]
 // --settings puts a JSON file over the defaults in src/config.ts.
-// --test writes dist-test/ with open shadow roots, data-vl-* hooks, and two extra sites.
+// --test writes dist-test/ with open shadow roots, data-periplus-* hooks, and two extra sites.
 // --bench writes the release build to .cache/bench-build/, leaving a dist/ loaded in a browser alone.
 import { mkdir, rm, copyFile } from "node:fs/promises";
 import { join, relative, resolve } from "node:path";
@@ -23,7 +23,7 @@ try {
   config = applySettings(defaults, args.settings === undefined ? {} : await Bun.file(args.settings).json());
   if (test) config = applySettings(config, TEST_SETTINGS);
 } catch (err) {
-  console.error(`vimiumlike settings: ${err instanceof Error ? err.message : String(err)}`);
+  console.error(`periplus settings: ${err instanceof Error ? err.message : String(err)}`);
   process.exit(1);
 }
 
@@ -39,7 +39,7 @@ const SITES = ["http://*/*", "https://*/*"];
 
 const manifest = {
   manifest_version: 3,
-  name: test ? "vimiumlike (test)" : "vimiumlike",
+  name: test ? "periplus (test)" : "periplus",
   // The browser keeps running an old service worker unless both its file name and the version change, so both
   // come from the build. scripts/install.sh puts in a version that never comes back.
   version: [0, digest.readUInt16BE(0), digest.readUInt16BE(2), digest.readUInt16BE(4)].join("."),
@@ -62,7 +62,7 @@ const manifest = {
       all_frames: false,
     },
   ],
-  action: { default_title: "vimiumlike", default_popup: "popup.html" },
+  action: { default_title: "periplus", default_popup: "popup.html" },
   commands: {
     _execute_action: { suggested_key: { default: "Alt+Shift+O" }, description: "Open the omnibar" },
     "toggle-pause": { suggested_key: { default: "Alt+Shift+P" }, description: "Pause or resume keys on this tab" },

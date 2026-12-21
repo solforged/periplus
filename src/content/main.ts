@@ -20,8 +20,8 @@ interface Installed {
 }
 
 declare global {
-  var __vimiumlike: Installed | undefined;
-  /** True in `--test` builds: open shadow roots and data-vl-* attributes for the e2e harness. */
+  var __periplus: Installed | undefined;
+  /** True in `--test` builds: open shadow roots and data-periplus-* attributes for the e2e harness. */
   const __TEST__: boolean;
   /** Names the sources and settings the build was made from. */
   const __BUILD_ID__: string;
@@ -59,7 +59,7 @@ const TEXT_FIELDS =
   'input:not([type=hidden]):not([disabled]):not([readonly]), textarea:not([disabled]):not([readonly]), [contenteditable]:not([contenteditable="false"])';
 
 function install(): void {
-  const previous = globalThis.__vimiumlike;
+  const previous = globalThis.__periplus;
   if (previous?.buildId === __BUILD_ID__ && previous.alive()) return; // injected twice by one build
   previous?.teardown();
 
@@ -79,7 +79,7 @@ function install(): void {
 
   /** For the e2e harness; called after every key and message. */
   const markMode = (): void => {
-    document.documentElement?.setAttribute("data-vl-mode", isHinting() ? "hints" : isFindOpen() ? "find" : mode);
+    document.documentElement?.setAttribute("data-periplus-mode", isHinting() ? "hints" : isFindOpen() ? "find" : mode);
   };
 
   const consume = (event: KeyboardEvent): void => {
@@ -271,9 +271,9 @@ function install(): void {
     if (top instanceof HTMLElement && top !== document.body) top.blur();
     window.focus();
     if (mode === "insert") mode = "normal";
-    if (pageKeys === null || mode === "paused") return hud("Keys: vimiumlike", 1000);
+    if (pageKeys === null || mode === "paused") return hud("Keys: periplus", 1000);
     borrowed = true;
-    hud("Next command: vimiumlike");
+    hud("Next command: periplus");
   };
 
   const onMessage = (message: unknown, sender: chrome.runtime.MessageSender): undefined => {
@@ -303,7 +303,7 @@ function install(): void {
     closeAll();
     releaseScroll();
     removeOverlay();
-    if (globalThis.__vimiumlike === installed) globalThis.__vimiumlike = undefined;
+    if (globalThis.__periplus === installed) globalThis.__periplus = undefined;
   };
 
   const installed: Installed = {
@@ -311,7 +311,7 @@ function install(): void {
     alive: () => !torn && chrome.runtime?.id !== undefined,
     teardown,
   };
-  globalThis.__vimiumlike = installed;
+  globalThis.__periplus = installed;
 
   for (const [type, fn, capture] of listeners) window.addEventListener(type, fn as EventListener, capture);
   chrome.runtime.onMessage.addListener(onMessage);

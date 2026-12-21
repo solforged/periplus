@@ -5,8 +5,8 @@ import { request } from "./io";
 import { hud, overlay, releaseOverlay } from "./overlay";
 import { finishScroll } from "./scroll";
 
-const ALL = "vimiumlike-find";
-const CURRENT = "vimiumlike-find-current";
+const ALL = "periplus-find";
+const CURRENT = "periplus-find-current";
 const MAX_MATCHES = 2000;
 
 /** Elements whose text children never render as page text. */
@@ -204,8 +204,8 @@ export function startFind(): void {
   const count = document.createElement("span");
   count.className = "count";
   if (__TEST__) {
-    input.setAttribute("data-vl-find", "");
-    count.setAttribute("data-vl-find-count", "");
+    input.setAttribute("data-periplus-find", "");
+    count.setAttribute("data-periplus-find-count", "");
   }
   root.append(prompt, input, count);
   overlay().append(root);

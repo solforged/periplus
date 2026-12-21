@@ -32,7 +32,7 @@ export async function scanFrames(tabId: number, embeds: Embed[], isExcluded: (ur
     const embed = siblings.find((e) => e.index === index);
     if (!embed) return [];
     await chrome.scripting.executeScript({ target: { tabId, frameIds: [frameId] }, files: ["frame.js"], injectImmediately: true });
-    const scan = await run(tabId, frameId, () => globalThis.__vimiumlike_frame?.scan(), []);
+    const scan = await run(tabId, frameId, () => globalThis.__periplus_frame?.scan(), []);
     if (!scan) return [];
     const own = scan.targets.map((target, i): FrameTarget => ({ ...target, frameId, index: i }));
     return [...own, ...(await scanChildren(frameId, scan.embeds))].map((t) => ({
@@ -62,6 +62,6 @@ export async function scanFrames(tabId: number, embeds: Embed[], isExcluded: (ur
 
 /** Activates a target found by the last scan; null also if the iframe has navigated since. */
 export async function activateInFrame(tabId: number, frameId: number, index: number, mode: HintMode): Promise<Effect | null> {
-  const effect = await run(tabId, frameId, (i, m) => globalThis.__vimiumlike_frame?.activate(i, m), [index, mode] as [number, HintMode]);
+  const effect = await run(tabId, frameId, (i, m) => globalThis.__periplus_frame?.activate(i, m), [index, mode] as [number, HintMode]);
   return effect ?? null;
 }

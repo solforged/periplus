@@ -38,9 +38,9 @@ async function embed(html: string, name: string): Promise<{ page: Page; frame: F
 /** Where the hint markers are, in the top frame's viewport. */
 const markers = (page: Page) =>
   page.evaluate(() =>
-    [...(document.querySelector("vimiumlike-overlay")?.shadowRoot?.querySelectorAll("[data-vl-hint]") ?? [])].map((el) => {
+    [...(document.querySelector("periplus-overlay")?.shadowRoot?.querySelectorAll("[data-periplus-hint]") ?? [])].map((el) => {
       const { left, top } = el.getBoundingClientRect();
-      return { label: el.getAttribute("data-vl-hint") ?? "", left, top };
+      return { label: el.getAttribute("data-periplus-hint") ?? "", left, top };
     }),
   );
 
@@ -56,7 +56,7 @@ async function labelOf(page: Page, frame: Frame, selector: string): Promise<stri
 
 const hudText = (page: Page) =>
   page.evaluate(() => {
-    const hud = document.querySelector("vimiumlike-overlay")?.shadowRoot?.querySelector<HTMLElement>("[data-vl-hud]");
+    const hud = document.querySelector("periplus-overlay")?.shadowRoot?.querySelector<HTMLElement>("[data-periplus-hud]");
     return hud && !hud.hidden ? hud.textContent : null;
   });
 

@@ -49,7 +49,7 @@ let hudTimer: number | undefined;
 
 function ensure(): ShadowRoot {
   if (host?.isConnected && root) return root;
-  host = document.createElement("vimiumlike-overlay");
+  host = document.createElement("periplus-overlay");
   host.setAttribute("popover", "manual");
   host.style.cssText = HOST_STYLE;
   root = host.attachShadow({ mode: __TEST__ ? "open" : "closed" });
@@ -59,7 +59,7 @@ function ensure(): ShadowRoot {
   hudEl = document.createElement("div");
   hudEl.className = "hud";
   hudEl.hidden = true;
-  if (__TEST__) hudEl.setAttribute("data-vl-hud", "");
+  if (__TEST__) hudEl.setAttribute("data-periplus-hud", "");
   root.append(hudEl);
   document.documentElement.append(host);
   return root;

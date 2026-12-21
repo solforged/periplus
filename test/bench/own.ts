@@ -1,8 +1,8 @@
-// Perf benchmark of vimiumlike's test build (not part of `bun run e2e`): `bun run bench`
+// Perf benchmark of periplus's test build (not part of `bun run e2e`): `bun run bench`
 // Loads dist-test/ into Brave and measures, on the heavy generated page (~20k elements, ~2k links,
 // nested scroll containers, open shadow roots):
-//   a) navigation start -> <html data-vl-mode> appears (the content script is live and handling keys)
-//   b) pressing `f` -> first [data-vl-hint] in the DOM, cold (first `f` on a fresh document) and warm
+//   a) navigation start -> <html data-periplus-mode> appears (the content script is live and handling keys)
+//   b) pressing `f` -> first [data-periplus-hint] in the DOM, cold (first `f` on a fresh document) and warm
 //      (a second `f` on the same document)
 // Times are taken inside the page with performance.now(), so CDP round trips do not count.
 // BENCH_RUNS=n changes the sample count (default 15). dist-test/ is unminified: expect release to be faster.
@@ -17,12 +17,12 @@ const TIMER = `(() => {
   const t = (window.__bench = { mode: null, f: null, hint: null });
   const watched = new WeakSet();
   const checkHint = (root) => {
-    if (t.f !== null && t.hint === null && root.querySelector("[data-vl-hint]")) t.hint = performance.now();
+    if (t.f !== null && t.hint === null && root.querySelector("[data-periplus-hint]")) t.hint = performance.now();
   };
   const scan = () => {
     const html = document.documentElement;
-    if (t.mode === null && html.hasAttribute("data-vl-mode")) t.mode = performance.now();
-    const root = html.querySelector(":scope > vimiumlike-overlay")?.shadowRoot;
+    if (t.mode === null && html.hasAttribute("data-periplus-mode")) t.mode = performance.now();
+    const root = html.querySelector(":scope > periplus-overlay")?.shadowRoot;
     if (root && !watched.has(root)) {
       watched.add(root);
       new MutationObserver(() => checkHint(root)).observe(root, { childList: true, subtree: true, attributes: true });
@@ -30,7 +30,7 @@ const TIMER = `(() => {
     if (root) checkHint(root);
   };
   const watchRoot = () => {
-    new MutationObserver(scan).observe(document.documentElement, { attributes: true, attributeFilter: ["data-vl-mode"], childList: true });
+    new MutationObserver(scan).observe(document.documentElement, { attributes: true, attributeFilter: ["data-periplus-mode"], childList: true });
     scan();
   };
   if (document.documentElement) watchRoot();
@@ -77,7 +77,7 @@ try {
       );
     }
     const t = await page.evaluate(() => window.__bench);
-    if (t.mode === null) throw new Error("data-vl-mode appeared but the timer did not see it");
+    if (t.mode === null) throw new Error("data-periplus-mode appeared but the timer did not see it");
     ready.push(t.mode);
 
     for (const bucket of [cold, warm]) {
@@ -98,7 +98,7 @@ try {
   }
 
   const rows: [string, Stats][] = [
-    ["ready (navigation start -> data-vl-mode)", stats(ready)],
+    ["ready (navigation start -> data-periplus-mode)", stats(ready)],
     ["hints, cold (f -> first hint)", stats(cold)],
     ["hints, warm (f -> first hint)", stats(warm)],
   ];

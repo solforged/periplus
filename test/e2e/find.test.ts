@@ -1,4 +1,4 @@
-// Find mode: `/` opens a bar in the overlay (data-vl-mode=find); matches use the CSS Custom Highlight API.
+// Find mode: `/` opens a bar in the overlay (data-periplus-mode=find); matches use the CSS Custom Highlight API.
 import { expect, test } from "bun:test";
 import type { Page } from "playwright-core";
 import { keys, modeOf, pageKeys, scrollOf, until, waitForMode } from "./harness";
@@ -6,18 +6,18 @@ import { useEnv } from "./setup";
 
 const env = useEnv();
 
-const FOCUSED_BAR = "document.querySelector('vimiumlike-overlay')?.shadowRoot?.activeElement?.hasAttribute('data-vl-find')";
+const FOCUSED_BAR = "document.querySelector('periplus-overlay')?.shadowRoot?.activeElement?.hasAttribute('data-periplus-find')";
 
 /** Text of the bar's count element: "1/3", "No matches", "" (empty query), or null when there is no bar. */
 const findCount = (page: Page) =>
   page.evaluate(() => {
-    const el = document.querySelector("vimiumlike-overlay")?.shadowRoot?.querySelector("[data-vl-find-count]");
+    const el = document.querySelector("periplus-overlay")?.shadowRoot?.querySelector("[data-periplus-find-count]");
     return el ? (el.textContent ?? "").trim() : null;
   });
 
 const barValue = (page: Page) =>
   page.evaluate(() => {
-    const el = document.querySelector("vimiumlike-overlay")?.shadowRoot?.querySelector("[data-vl-find]");
+    const el = document.querySelector("periplus-overlay")?.shadowRoot?.querySelector("[data-periplus-find]");
     return el instanceof HTMLInputElement ? el.value : null;
   });
 
@@ -29,8 +29,8 @@ interface Highlights {
 
 const highlights = (page: Page): Promise<Highlights> =>
   page.evaluate(() => {
-    const all = CSS.highlights.get("vimiumlike-find");
-    const current = CSS.highlights.get("vimiumlike-find-current");
+    const all = CSS.highlights.get("periplus-find");
+    const current = CSS.highlights.get("periplus-find-current");
     const first = current ? [...current][0] : undefined;
     return { all: all?.size ?? 0, current: current?.size ?? 0, currentText: first instanceof Range ? first.toString() : null };
   });
@@ -133,7 +133,7 @@ test("text that changes while the bar is open is searched as it is now", async (
   await until(async () => (await findCount(page)) === "1/1", { message: "the count to read 1/1" });
 });
 
-test("highlights: every visible match is in vimiumlike-find, exactly the current one in vimiumlike-find-current", async () => {
+test("highlights: every visible match is in periplus-find, exactly the current one in periplus-find-current", async () => {
   const page = await env().open("/find.html");
   await search(page, "needle", "1/3");
   const h = await highlights(page);
@@ -227,7 +227,7 @@ test("n highlights a match in an editor without focusing it, so the next n canno
   await until(
     () =>
       page.evaluate(() => {
-        const current = [...(CSS.highlights.get("vimiumlike-find-current") ?? [])][0];
+        const current = [...(CSS.highlights.get("periplus-find-current") ?? [])][0];
         return current instanceof Range && current.startContainer.parentElement?.id === "editor";
       }),
     { message: "the editor's match to be current" },

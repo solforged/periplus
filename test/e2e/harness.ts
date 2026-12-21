@@ -1,6 +1,6 @@
 // Loads the unpacked dist-test/ build into Brave (throwaway profile, headless) and serves the fixtures.
-// Test-build hooks used here: <vimiumlike-overlay> with an open shadow root, [data-vl-hint="<label>"]
-// markers, and the data-vl-mode attribute on <html> (normal | insert | paused | hints).
+// Test-build hooks used here: <periplus-overlay> with an open shadow root, [data-periplus-hint="<label>"]
+// markers, and the data-periplus-mode attribute on <html> (normal | insert | paused | hints).
 import { mkdtemp, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -66,7 +66,7 @@ export async function launchSession({ extension, generated = {}, viewport }: Lau
     });
   }
   const server = serveFixtures(generated);
-  const profile = await mkdtemp(join(tmpdir(), "vimiumlike-e2e-"));
+  const profile = await mkdtemp(join(tmpdir(), "periplus-e2e-"));
   let context: BrowserContext | undefined;
   const dispose = async (): Promise<void> => {
     await context?.close().catch(() => {});
@@ -173,11 +173,11 @@ export async function until<T>(
   }
 }
 
-/** Waits for <html data-vl-mode>; any mode, or the given one. */
+/** Waits for <html data-periplus-mode>; any mode, or the given one. */
 export async function waitForMode(page: Page, mode?: string): Promise<void> {
   await page.waitForFunction(
     (wanted) => {
-      const current = document.documentElement.getAttribute("data-vl-mode");
+      const current = document.documentElement.getAttribute("data-periplus-mode");
       return wanted ? current === wanted : current !== null;
     },
     mode,
@@ -185,7 +185,7 @@ export async function waitForMode(page: Page, mode?: string): Promise<void> {
   );
 }
 
-export const modeOf = (page: Page): Promise<string | null> => page.evaluate(() => document.documentElement.getAttribute("data-vl-mode"));
+export const modeOf = (page: Page): Promise<string | null> => page.evaluate(() => document.documentElement.getAttribute("data-periplus-mode"));
 
 // ---------- keys ----------
 
@@ -249,11 +249,11 @@ export async function settled(page: Page, selector?: string): Promise<ScrollStat
 /** Labels of the hint markers a person could see right now, in DOM order. */
 export function visibleHints(page: Page): Promise<string[]> {
   return page.evaluate(() => {
-    const root = document.querySelector("vimiumlike-overlay")?.shadowRoot;
+    const root = document.querySelector("periplus-overlay")?.shadowRoot;
     if (!root) return [];
-    return [...root.querySelectorAll("[data-vl-hint]")]
+    return [...root.querySelectorAll("[data-periplus-hint]")]
       .filter((el) => el.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
-      .map((el) => el.getAttribute("data-vl-hint") ?? "");
+      .map((el) => el.getAttribute("data-periplus-hint") ?? "");
   });
 }
 

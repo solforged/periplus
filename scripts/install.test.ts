@@ -3,10 +3,10 @@ import { mkdtemp, readdir, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const root = await mkdtemp(join(tmpdir(), "vimiumlike-install-"));
+const root = await mkdtemp(join(tmpdir(), "periplus-install-"));
 afterAll(() => rm(root, { recursive: true, force: true }));
 
-const target = join(root, "data home", "vimiumlike");
+const target = join(root, "data home", "periplus");
 
 /** Installs a stand-in for the build `id` and returns the version the browser sees. */
 async function install(id: string): Promise<string> {

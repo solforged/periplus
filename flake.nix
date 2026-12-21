@@ -15,8 +15,8 @@
     in
     {
       packages = forAllSystems (pkgs: rec {
-        vimiumlike = pkgs.callPackage ./package.nix { };
-        default = vimiumlike;
+        periplus = pkgs.callPackage ./package.nix { };
+        default = periplus;
       });
 
       devShells = forAllSystems (pkgs: {

@@ -14,7 +14,7 @@ interface FrameApi {
 }
 
 declare global {
-  var __vimiumlike_frame: FrameApi | undefined;
+  var __periplus_frame: FrameApi | undefined;
 }
 
 /**
@@ -28,9 +28,9 @@ function returnKeyboard(event: KeyboardEvent): void {
   window.top?.focus();
 }
 
-if (globalThis.__vimiumlike_frame?.buildId !== __BUILD_ID__) {
+if (globalThis.__periplus_frame?.buildId !== __BUILD_ID__) {
   let targets: Target[] = [];
-  globalThis.__vimiumlike_frame = {
+  globalThis.__periplus_frame = {
     buildId: __BUILD_ID__,
     scan() {
       const found = collectTargets();

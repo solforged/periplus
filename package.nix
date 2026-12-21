@@ -1,6 +1,6 @@
-# The unpacked extension, in share/vimiumlike, and `vimiumlike-install DIRECTORY`, which puts it where a browser
+# The unpacked extension, in share/periplus, and `periplus-install DIRECTORY`, which puts it where a browser
 # can load it from. Override `settings` to change the defaults in src/config.ts:
-#   vimiumlike.override { settings.scrollStep = 80; }
+#   periplus.override { settings.scrollStep = 80; }
 {
   lib,
   stdenvNoCC,
@@ -12,7 +12,7 @@
   settings ? { },
 }:
 stdenvNoCC.mkDerivation {
-  pname = "vimiumlike";
+  pname = "periplus";
   inherit (lib.importJSON ./package.json) version;
 
   # The build uses Bun and these files only: the npm packages are for type checks and browser tests.
@@ -34,7 +34,7 @@ stdenvNoCC.mkDerivation {
   buildPhase = ''
     runHook preBuild
     export HOME="$TMPDIR"
-    bun scripts/build.ts --out dist --settings ${writeText "vimiumlike-settings.json" (builtins.toJSON settings)}
+    bun scripts/build.ts --out dist --settings ${writeText "periplus-settings.json" (builtins.toJSON settings)}
     runHook postBuild
   '';
 
@@ -48,22 +48,22 @@ stdenvNoCC.mkDerivation {
   installPhase = ''
     runHook preInstall
     mkdir -p "$out/share"
-    cp -r dist "$out/share/vimiumlike"
-    install -Dm755 scripts/install.sh "$out/bin/vimiumlike-install"
-    wrapProgram "$out/bin/vimiumlike-install" \
+    cp -r dist "$out/share/periplus"
+    install -Dm755 scripts/install.sh "$out/bin/periplus-install"
+    wrapProgram "$out/bin/periplus-install" \
       --prefix PATH : ${
         lib.makeBinPath [
           coreutils
           jq
         ]
       } \
-      --add-flags "$out/share/vimiumlike"
+      --add-flags "$out/share/periplus"
     runHook postInstall
   '';
 
   meta = {
     description = "Small, fast keyboard navigation extension for Brave and Chromium";
-    mainProgram = "vimiumlike-install";
+    mainProgram = "periplus-install";
     platforms = lib.platforms.all;
   };
 }

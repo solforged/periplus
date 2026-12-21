@@ -51,7 +51,7 @@ async function store(name: string) {
 export const SUBJECTS: Subject[] = [
   { name: "none", prepare: async () => ({ dir: null, version: "-", manifestVersion: null }), hints: null },
   {
-    name: "vimiumlike",
+    name: "periplus",
     async prepare() {
       const manifest = join(RELEASE, "manifest.json");
       if (!(await stat(manifest).catch(() => null))) throw new Error("no release build; run `bun scripts/build.ts --bench`");
@@ -59,10 +59,10 @@ export const SUBJECTS: Subject[] = [
       return { dir: RELEASE, version: `${version} (release build)`, manifestVersion: manifest_version };
     },
     hints: {
-      cold: "document.querySelector('vimiumlike-overlay')?.matches(':popover-open') === true",
-      warm: "document.querySelector('vimiumlike-overlay')?.matches(':popover-open') === true",
-      markers: { host: "vimiumlike-overlay", shadow: true, selector: ".hint" },
-      how: "<vimiumlike-overlay> is :popover-open (markers are appended in the same task that opens it)",
+      cold: "document.querySelector('periplus-overlay')?.matches(':popover-open') === true",
+      warm: "document.querySelector('periplus-overlay')?.matches(':popover-open') === true",
+      markers: { host: "periplus-overlay", shadow: true, selector: ".hint" },
+      how: "<periplus-overlay> is :popover-open (markers are appended in the same task that opens it)",
     },
   },
   {

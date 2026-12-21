@@ -1,4 +1,4 @@
-// Comparison benchmark: vimiumlike (release build) vs Vimium, Surfingkeys and Vimium C (Chrome Web Store
+// Comparison benchmark: periplus (release build) vs Vimium, Surfingkeys and Vimium C (Chrome Web Store
 // builds) vs no extension, all in the same Brave, headless, one extension per fresh-profile launch.
 //   bun run bench:compare          (builds .cache/bench-build/ first)
 // Env: BENCH_RUNS=15 measured runs per subject (split over two rounds), BENCH_ONLY=none,vimium to select
@@ -461,7 +461,7 @@ const loadavgAfter = loadavg();
 const versions = new Map([...prepared].map(([name, p]) => [name, p.version]));
 const fmtLoad = (l: number[]) => l.map((x) => x.toFixed(2)).join(" ");
 const out: string[] = [];
-out.push(`# vimiumlike vs the field: Brave ${braveVersion}, headless, viewport ${VIEWPORT.width}x${VIEWPORT.height}\n`);
+out.push(`# periplus vs the field: Brave ${braveVersion}, headless, viewport ${VIEWPORT.width}x${VIEWPORT.height}\n`);
 out.push(`${new Date().toISOString()}; ${RUNS} measured runs per subject (${perRound.join("+")} over two rounds, order reversed in round 2), plus one discarded warm-up per launch; each cell is median [p95].`);
 out.push(`Machine: ${cpus()[0]?.model ?? "?"} x${cpus().length}; load average (1/5/15 min) before ${fmtLoad(loadavgBefore)}, after ${fmtLoad(loadavgAfter)}. Other processes on this machine perturb absolute numbers; compare rows within one table.\n`);
 

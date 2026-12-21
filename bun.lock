@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "vimiumlike",
+      "name": "periplus",
       "devDependencies": {
         "@types/bun": "^1.5.0",
         "@types/chrome": "^0.3.10",

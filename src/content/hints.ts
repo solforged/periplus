@@ -59,7 +59,7 @@ function addMarkers(to: Session, targets: (Target | FrameTarget)[], labels: stri
     el.style.left = `${Math.min(Math.max(target.left, 0), innerWidth - 24)}px`;
     el.style.top = `${Math.min(Math.max(target.top, 0), innerHeight - 16)}px`;
     el.textContent = label;
-    if (__TEST__) el.setAttribute("data-vl-hint", label);
+    if (__TEST__) el.setAttribute("data-periplus-hint", label);
     return { label, target, el };
   });
   to.markers.push(...added);
