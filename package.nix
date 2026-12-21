@@ -63,6 +63,8 @@ stdenvNoCC.mkDerivation {
 
   meta = {
     description = "Small, fast keyboard navigation extension for Brave and Chromium";
+    homepage = "https://github.com/solforged/periplus";
+    license = lib.licenses.mit;
     mainProgram = "periplus-install";
     platforms = lib.platforms.all;
   };
