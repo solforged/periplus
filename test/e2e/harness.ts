@@ -27,26 +27,42 @@ declare global {
   }
 }
 
-export interface Env {
+export interface LaunchOptions {
+  /** Unpacked extension directory; null launches the browser with no extension. */
+  extension: string | null;
+  /** HTML served from memory at the given URL paths, next to the fixtures. */
+  generated?: Record<string, string>;
+  /** Viewport emulation; Playwright's default (1280x720) when omitted. */
+  viewport?: { width: number; height: number };
+}
+
+/** A throwaway browser plus the fixture server. */
+export interface Session {
   context: BrowserContext;
-  extensionId: string;
   server: FixtureServer;
   url(path: string, host?: Host): string;
+  /** Closes every tab but the initial about:blank one, so the window survives (extensions may open their own tabs). */
+  closePages(): Promise<void>;
+  close(): Promise<void>;
+}
+
+export interface Env extends Session {
+  extensionId: string;
   /** Opens `path` in a new tab. Waits for the content script unless `waitForScript` is false (excluded hosts). */
   open(path: string, options?: { host?: Host; waitForScript?: boolean }): Promise<Page>;
   /** The extension's live service worker (woken if it went idle). */
   worker(): Promise<Worker>;
   /** The focused window's active tab, as the browser sees it. */
   activeTab(): Promise<{ url: string; title: string }>;
-  /** Closes every tab this env opened; the initial about:blank tab stays so the window survives. */
-  closePages(): Promise<void>;
-  close(): Promise<void>;
 }
 
-export async function launch(generated: Record<string, string> = {}): Promise<Env> {
-  await stat(join(EXTENSION_DIR, "manifest.json")).catch(() => {
-    throw new Error(`No extension at ${EXTENSION_DIR}. Run \`bun run build:test\` first.`);
-  });
+/** Launches Brave headless with a fresh temp profile, optionally with one unpacked extension. */
+export async function launchSession({ extension, generated = {}, viewport }: LaunchOptions): Promise<Session> {
+  if (extension !== null) {
+    await stat(join(extension, "manifest.json")).catch(() => {
+      throw new Error(`No extension at ${extension}. Run \`bun run build:test\` first.`);
+    });
+  }
   const server = serveFixtures(generated);
   const profile = await mkdtemp(join(tmpdir(), "vimiumlike-e2e-"));
   let context: BrowserContext | undefined;
@@ -56,14 +72,14 @@ export async function launch(generated: Record<string, string> = {}): Promise<En
     await rm(profile, { recursive: true, force: true });
   };
   try {
-    context = await chromium.launchPersistentContext(profile, {
+    const ctx = await chromium.launchPersistentContext(profile, {
       executablePath: BRAVE_PATH,
       headless: !HEADED,
-      // Playwright passes --disable-extensions by default.
-      ignoreDefaultArgs: ["--disable-extensions"],
+      ...(viewport ? { viewport } : {}),
+      // Playwright passes --disable-extensions by default; keep it when there is no extension.
+      ...(extension === null ? {} : { ignoreDefaultArgs: ["--disable-extensions"] }),
       args: [
-        `--disable-extensions-except=${EXTENSION_DIR}`,
-        `--load-extension=${EXTENSION_DIR}`,
+        ...(extension === null ? [] : [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`]),
         "--no-first-run",
         "--no-default-browser-check",
         "--disable-search-engine-choice-screen",
@@ -73,13 +89,32 @@ export async function launch(generated: Record<string, string> = {}): Promise<En
         "--password-store=basic",
       ],
     });
-    context.setDefaultTimeout(10_000);
-
-    const isOurs = (w: Worker): boolean => w.url().startsWith("chrome-extension://") && w.url().endsWith("/background.js");
-    const sw = context.serviceWorkers().find(isOurs) ?? (await context.waitForEvent("serviceworker", { predicate: isOurs, timeout: 15_000 }));
-    const extensionId = new URL(sw.url()).host;
-    const ctx = context;
+    context = ctx;
+    ctx.setDefaultTimeout(10_000);
     const base = ctx.pages()[0] ?? (await ctx.newPage());
+    return {
+      context: ctx,
+      server,
+      url: server.url,
+      async closePages() {
+        await Promise.all(ctx.pages().filter((p) => p !== base).map((p) => p.close().catch(() => {})));
+      },
+      close: dispose,
+    };
+  } catch (err) {
+    await dispose();
+    throw err;
+  }
+}
+
+/** The extension under test (dist-test/ or E2E_EXTENSION), with helpers that need its service worker. */
+export async function launch(generated: Record<string, string> = {}): Promise<Env> {
+  const session = await launchSession({ extension: EXTENSION_DIR, generated });
+  try {
+    const ctx = session.context;
+    const isOurs = (w: Worker): boolean => w.url().startsWith("chrome-extension://") && w.url().endsWith("/background.js");
+    const sw = ctx.serviceWorkers().find(isOurs) ?? (await ctx.waitForEvent("serviceworker", { predicate: isOurs, timeout: 15_000 }));
+    const extensionId = new URL(sw.url()).host;
 
     const worker = async (): Promise<Worker> => {
       const live = ctx.serviceWorkers().find(isOurs);
@@ -97,13 +132,11 @@ export async function launch(generated: Record<string, string> = {}): Promise<En
     };
 
     return {
-      context: ctx,
+      ...session,
       extensionId,
-      server,
-      url: server.url,
       async open(path, { host = "localhost", waitForScript = true } = {}) {
         const page = await ctx.newPage();
-        await page.goto(server.url(path, host));
+        await page.goto(session.url(path, host));
         if (waitForScript) await waitForMode(page, "normal");
         return page;
       },
@@ -115,13 +148,9 @@ export async function launch(generated: Record<string, string> = {}): Promise<En
           return { url: tab?.url ?? "", title: tab?.title ?? "" };
         });
       },
-      async closePages() {
-        await Promise.all(ctx.pages().filter((p) => p !== base).map((p) => p.close().catch(() => {})));
-      },
-      close: dispose,
     };
   } catch (err) {
-    await dispose();
+    await session.close();
     throw err;
   }
 }

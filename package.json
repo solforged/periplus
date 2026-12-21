@@ -9,7 +9,8 @@
     "check": "tsc --noEmit && oxlint src scripts test",
     "test": "bun test src",
     "e2e": "bun run build:test && bun test --timeout 30000 test/e2e",
-    "bench": "bun run build:test && bun test/e2e/bench.ts"
+    "bench": "bun run build:test && bun test/bench/own.ts",
+    "bench:compare": "bun scripts/build.ts --bench && bun test/bench/compare.ts"
   },
   "devDependencies": {
     "@types/bun": "^1.5.0",

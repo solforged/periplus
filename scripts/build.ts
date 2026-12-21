@@ -1,5 +1,6 @@
-// Builds the unpacked extension: bun scripts/build.ts [--test]
+// Builds the unpacked extension: bun scripts/build.ts [--test | --bench]
 // --test writes dist-test/ with open shadow roots, data-vl-* hooks, and an extra excluded host.
+// --bench writes the release build to .cache/bench-build/, leaving a dist/ loaded in a browser alone.
 import { mkdir, rm, copyFile } from "node:fs/promises";
 import { join } from "node:path";
 import { config } from "../src/config";
@@ -7,7 +8,7 @@ import pkg from "../package.json";
 
 const test = process.argv.includes("--test");
 const root = join(import.meta.dir, "..");
-const out = join(root, test ? "dist-test" : "dist");
+const out = join(root, test ? "dist-test" : process.argv.includes("--bench") ? ".cache/bench-build" : "dist");
 
 const SITES = ["http://*/*", "https://*/*"];
 
