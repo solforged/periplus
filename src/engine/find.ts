@@ -152,12 +152,17 @@ function reveal(range: Range): void {
   if (r.left < 0 || r.right > innerWidth) window.scrollBy({ left: r.left - innerWidth / 2, behavior: "instant" });
 }
 
-/** Selects the match (so it can be copied), focusing its link first so Enter follows it. */
+/**
+ * Selects the match (so it can be copied), focusing its link first so Enter follows it. A match in an
+ * editor is only highlighted: selecting it would focus the editor, and the next key would overwrite it.
+ */
 function accept(range: Range): void {
-  const link = range.startContainer.parentElement?.closest("a[href]");
-  if (link instanceof HTMLElement) link.focus({ preventScroll: true });
   const selection = getSelection();
   selection?.removeAllRanges();
+  const parent = range.startContainer.parentElement;
+  if (parent?.isContentEditable || range.endContainer.parentElement?.isContentEditable) return;
+  const link = parent?.closest("a[href]");
+  if (link instanceof HTMLElement) link.focus({ preventScroll: true });
   selection?.addRange(range.cloneRange());
 }
 

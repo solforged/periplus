@@ -189,6 +189,29 @@ test("n and N move between matches with wrap-around, selecting and scrolling to 
   }
 });
 
+test("n highlights a match in an editor without focusing it, so the next n cannot overwrite it", async () => {
+  const page = await env().open("/find.html");
+  await page.evaluate(() => {
+    document.body.innerHTML =
+      '<p data-m="0">needle</p><div id="editor" contenteditable>needle</div><p data-m="1">needle</p>';
+  });
+  await search(page, "needle", "1/3");
+  await page.keyboard.press("Enter");
+  await waitForMode(page, "normal");
+  await keys(page, "n");
+  await until(
+    () =>
+      page.evaluate(() => {
+        const current = [...(CSS.highlights.get("vimiumlike-find-current") ?? [])][0];
+        return current instanceof Range && current.startContainer.parentElement?.id === "editor";
+      }),
+    { message: "the editor's match to be current" },
+  );
+  await keys(page, "n");
+  await waitSelected(page, "1");
+  expect(await page.locator("#editor").textContent()).toBe("needle");
+});
+
 test("in normal mode after a search, Escape reaches the page and clears the highlights", async () => {
   const page = await env().open("/find.html");
   await search(page, "needle", "1/3");
