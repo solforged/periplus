@@ -4,12 +4,12 @@ import { composedParent, deepActiveElement } from "./dom";
 export type Axis = "x" | "y";
 
 /** The distance left shrinks to 1/e in this time: scrolls land softly, and long ones take little longer. */
-const EASE_MS = 30;
+const EASE_MS = 20;
 /**
  * A key down for longer than this keeps scrolling. A step moves at an even speed until then, and only
  * then eases out: easing at once would nearly stop the page just before a held key scrolls on.
  */
-const HOLD_MS = 100;
+const HOLD_MS = 80;
 /** The longest time one frame accounts for, so the page does not leap after a stall. */
 const MAX_FRAME_MS = 50;
 const SCAN_BUDGET_MS = 30;
