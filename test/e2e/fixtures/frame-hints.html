@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Frame with controls</title>
+<style>
+  body { margin: 0; font: 16px sans-serif; }
+  body > * { display: inline-block; margin: 10px; }
+  #pointer { cursor: pointer; }
+</style>
+<script src="/keylog.js"></script>
+<a id="link" href="/target.html">Link</a>
+<button id="button">Button</button>
+<div id="pointer">Pointer</div>
+<script>
+  for (const el of document.querySelectorAll("[id]")) {
+    el.addEventListener("click", (e) => {
+      e.preventDefault();
+      window.__clicks.push(el.id);
+    });
+  }
+</script>

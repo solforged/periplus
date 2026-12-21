@@ -70,7 +70,7 @@ function install(): void {
   /** The Escape keydown that left insert mode; it must not also blur the focused field. */
   let leftInsertOn: KeyboardEvent | null = null;
 
-  /** For the e2e harness; called after everything that can change the mode. */
+  /** For the e2e harness; called after every key and message. */
   const markMode = (): void => {
     document.documentElement?.setAttribute("data-vl-mode", isHinting() ? "hints" : isFindOpen() ? "find" : mode);
   };

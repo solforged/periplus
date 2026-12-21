@@ -1,7 +1,8 @@
 // Finds what to hint: semantic controls plus cursor:pointer regions, visible in the viewport and not
 // covered by something else. A selector finds the controls anywhere in the document. Only computed
 // styles reveal cursor:pointer, so that search skips subtrees that are off screen.
-import { composedParent, shadowRootOf } from "./dom";
+import type { Embed } from "../shared/messages";
+import { composedParent, deepElementFromPoint, shadowRootOf } from "./dom";
 
 export interface Target {
   el: Element;
@@ -15,6 +16,12 @@ export interface Target {
 }
 
 type Box = Pick<Target, "left" | "top" | "right" | "bottom">;
+
+export interface Found {
+  targets: Target[];
+  /** Iframes on screen; hinting what is in them is up to a script in there. */
+  embeds: (Embed & { el: HTMLIFrameElement })[];
+}
 
 const CLICKABLE_ROLES = [
   "button",
@@ -50,6 +57,7 @@ const SELECTOR = [
   '[jsaction*="click"]',
   "video[controls]",
   "audio[controls]",
+  "iframe",
   ...CLICKABLE_ROLES.map((role) => `[role~="${role}"]`),
 ].join(",");
 
@@ -80,14 +88,17 @@ function visibleBox(el: Element, vw: number, vh: number): Box | null {
   return null;
 }
 
-function deepElementFromPoint(x: number, y: number): Element | null {
-  let el = document.elementFromPoint(x, y);
-  while (el) {
-    const inner = shadowRootOf(el)?.elementFromPoint(x, y);
-    if (!inner || inner === el) return el;
-    el = inner;
-  }
-  return el;
+/** Null for iframes in shadow roots: browsers leave those out of the frame list. */
+function embedOf(el: HTMLIFrameElement): Found["embeds"][number] | null {
+  let index = 0;
+  while (index < window.length && window[index] !== el.contentWindow) index++;
+  if (index === window.length) return null;
+  const r = el.getBoundingClientRect();
+  const style = getComputedStyle(el);
+  const scale = r.width / el.offsetWidth;
+  const x = r.left + (el.clientLeft + parseFloat(style.paddingLeft)) * scale;
+  const y = r.top + (el.clientTop + parseFloat(style.paddingTop)) * scale;
+  return { el, index, x, y, scale };
 }
 
 function isWithin(node: Node, ancestor: Element): boolean {
@@ -109,7 +120,7 @@ function reachablePoint(t: Target): [number, number] | null {
   return null;
 }
 
-export function collectTargets(): Target[] {
+export function collectTargets(): Found {
   const vw = innerWidth;
   const vh = innerHeight;
   const found = new Map<Element, Target>();
@@ -169,6 +180,14 @@ export function collectTargets(): Target[] {
     walk(top);
   }
 
+  const embeds: Found["embeds"] = [];
+  for (const el of found.keys()) {
+    if (!(el instanceof HTMLIFrameElement)) continue;
+    found.delete(el);
+    const embed = embedOf(el);
+    if (embed) embeds.push(embed);
+  }
+
   // Drop duplicates: a descendant with (nearly) its ancestor's box, and labels whose control is hinted.
   const kept: Target[] = [];
   for (const t of found.values()) {
@@ -199,5 +218,5 @@ export function collectTargets(): Target[] {
     const point = reachablePoint(t);
     if (point) reachable.push({ ...t, point });
   }
-  return reachable.sort((a, b) => a.top - b.top || a.left - b.left);
+  return { targets: reachable.sort((a, b) => a.top - b.top || a.left - b.left), embeds };
 }

@@ -48,6 +48,17 @@ export function deepActiveElement(): Element | null {
   return el;
 }
 
+/** The innermost element at a viewport point, descending through open and closed shadow roots. */
+export function deepElementFromPoint(x: number, y: number): Element | null {
+  let el = document.elementFromPoint(x, y);
+  while (el) {
+    const inner = shadowRootOf(el)?.elementFromPoint(x, y);
+    if (!inner || inner === el) return el;
+    el = inner;
+  }
+  return el;
+}
+
 /** Parent across shadow boundaries. */
 export function composedParent(node: Node): Node | null {
   return node.parentNode instanceof ShadowRoot ? node.parentNode.host : node.parentNode;

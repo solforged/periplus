@@ -1,11 +1,21 @@
 // Service worker. Holds no state: every handler works from the message and the sender.
-import { config } from "../config";
-import { isOpenableUrl, parseContentRequest, type BackgroundMessage, type ContentRequest, type Reply } from "../shared/messages";
+import {
+  isOpenableUrl,
+  parseContentRequest,
+  type BackgroundMessage,
+  type ContentRequest,
+  type Reply,
+  type ResultOf,
+} from "../shared/messages";
 import { matchPatternRegExp } from "../shared/match";
+import { activateInFrame, scanFrames } from "./frames";
 
-const EXCLUDED = config.excludeMatches.map(matchPatternRegExp);
+/** The browser applies these to the static content script only; scripts injected from here must check them. */
+const EXCLUDED = (chrome.runtime.getManifest().content_scripts ?? []).flatMap((script) => script.exclude_matches ?? []).map(matchPatternRegExp);
+const isExcluded = (url: string): boolean => EXCLUDED.some((re) => re.test(url));
 
-async function handle(request: ContentRequest, tab: chrome.tabs.Tab & { id: number }): Promise<Reply> {
+/** Resolves to the reply's value; throws with a message for the HUD. */
+async function handle(request: ContentRequest, tab: chrome.tabs.Tab & { id: number }): Promise<ResultOf<ContentRequest>> {
   switch (request.kind) {
     case "tab":
       switch (request.op) {
@@ -15,25 +25,24 @@ async function handle(request: ContentRequest, tab: chrome.tabs.Tab & { id: numb
           const i = tabs.findIndex((t) => t.id === tab.id);
           const next = tabs[(i + (request.op === "next" ? 1 : -1) + tabs.length) % tabs.length];
           if (next?.id !== undefined) await chrome.tabs.update(next.id, { active: true });
-          return { ok: true };
+          return;
         }
         case "close":
-          await chrome.tabs.remove(tab.id);
-          return { ok: true };
+          return chrome.tabs.remove(tab.id);
         case "restore":
           if (!(await chrome.permissions.contains({ permissions: ["sessions"] })))
-            return { ok: false, error: "Restoring tabs needs the sessions permission: grant it from the toolbar popup" };
+            throw new Error("Restoring tabs needs the sessions permission: grant it from the toolbar popup");
           await chrome.sessions.restore();
-          return { ok: true };
+          return;
         case "new":
           await chrome.tabs.create({ windowId: tab.windowId });
-          return { ok: true };
+          return;
       }
     // The inner switch is exhaustive and every branch returns.
     case "openUrl":
-      if (!isOpenableUrl(request.url)) return { ok: false, error: "Only http(s) links open in a new tab" };
+      if (!isOpenableUrl(request.url)) throw new Error("Only http(s) links open in a new tab");
       await chrome.tabs.create({ url: request.url, active: false, index: tab.index + 1, openerTabId: tab.id });
-      return { ok: true };
+      return;
     case "omnibar":
       // The popup reads its mode from the URL and resets this per-tab override on load.
       await chrome.action.setPopup({ tabId: tab.id, popup: `popup.html?mode=${request.mode}` });
@@ -43,13 +52,15 @@ async function handle(request: ContentRequest, tab: chrome.tabs.Tab & { id: numb
         await chrome.action.setPopup({ tabId: tab.id, popup: "popup.html" });
         throw err;
       }
-      return { ok: true };
+      return;
     case "findStyles":
-      await chrome.scripting.insertCSS({ target: { tabId: tab.id, frameIds: [0] }, files: ["find.css"] });
-      return { ok: true };
+      return chrome.scripting.insertCSS({ target: { tabId: tab.id, frameIds: [0] }, files: ["find.css"] });
+    case "scanFrames":
+      return scanFrames(tab.id, request.embeds, isExcluded);
+    case "activateInFrame":
+      return activateInFrame(tab.id, request.frameId, request.index, request.mode);
     case "paused":
-      await chrome.action.setBadgeText({ tabId: tab.id, text: request.paused ? "II" : "" });
-      return { ok: true };
+      return chrome.action.setBadgeText({ tabId: tab.id, text: request.paused ? "II" : "" });
   }
 }
 
@@ -58,8 +69,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   const tab = sender.tab;
   // Only our own top-frame content scripts may ask for anything.
   if (!request || sender.id !== chrome.runtime.id || tab?.id === undefined || sender.frameId !== 0) return false;
-  handle(request, { ...tab, id: tab.id }).then(sendResponse, (err: unknown) =>
-    sendResponse({ ok: false, error: err instanceof Error ? err.message : String(err) } satisfies Reply),
+  handle(request, { ...tab, id: tab.id }).then(
+    (value) => sendResponse({ ok: true, value } satisfies Reply<unknown>),
+    (err: unknown) => sendResponse({ ok: false, error: err instanceof Error ? err.message : String(err) } satisfies Reply<unknown>),
   );
   return true;
 });
@@ -78,7 +90,7 @@ chrome.commands.onCommand.addListener((command, tab) => {
 chrome.runtime.onInstalled.addListener(async () => {
   const injections: Promise<unknown>[] = [];
   for (const { id, url, discarded } of await chrome.tabs.query({ url: ["http://*/*", "https://*/*"] })) {
-    if (id === undefined || url === undefined || discarded || EXCLUDED.some((re) => re.test(url))) continue;
+    if (id === undefined || url === undefined || discarded || isExcluded(url)) continue;
     injections.push(
       chrome.scripting
         .executeScript({ target: { tabId: id, frameIds: [0] }, files: ["content.js"] })

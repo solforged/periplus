@@ -18,7 +18,7 @@ const manifest = {
   version: pkg.version,
   description: "Small, fast keyboard navigation.",
   minimum_chrome_version: "127",
-  permissions: ["scripting", "tabs", "search"],
+  permissions: ["scripting", "tabs", "search", "webNavigation"],
   optional_permissions: ["history", "bookmarks", "sessions"],
   host_permissions: SITES,
   background: { service_worker: "background.js" },
@@ -46,7 +46,7 @@ await rm(out, { recursive: true, force: true });
 await mkdir(out, { recursive: true });
 
 const result = await Bun.build({
-  entrypoints: ["content", "background", "popup"].map((name) => join(root, "src", name, "main.ts")),
+  entrypoints: ["content", "frame", "background", "popup"].map((name) => join(root, "src", name, "main.ts")),
   outdir: out,
   naming: "[dir].js",
   root: join(root, "src"),

@@ -188,8 +188,8 @@ export function isFindOpen(): boolean {
 
 export function startFind(): void {
   if (!styled) {
-    void request({ kind: "findStyles" }).then((ok) => {
-      styled = ok;
+    void request({ kind: "findStyles" }).then((reply) => {
+      styled = reply.ok;
     });
   }
   const root = document.createElement("div");
