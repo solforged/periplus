@@ -1,7 +1,8 @@
 // Find in page: a bar in the overlay, matches over the light DOM's text, painted with the CSS
-// Custom Highlight API (no DOM changes). The stub hides the bar's keyboard and input events from
+// Custom Highlight API (no DOM changes). main.ts hides the bar's keyboard and input events from
 // the page. The page can still read CSS.highlights, i.e. which ranges are highlighted.
-import type { Key } from "../shared/api";
+import { request } from "./io";
+import { hud, overlay, releaseOverlay } from "./overlay";
 
 const ALL = "vimiumlike-find";
 const CURRENT = "vimiumlike-find-current";
@@ -53,6 +54,8 @@ let query = "";
 let ranges: Range[] = [];
 let current = -1;
 let bar: { root: HTMLElement; input: HTMLInputElement; count: HTMLElement } | null = null;
+/** Whether find.css is in this document. Inserting it restyles the whole page, so it waits for the first search. */
+let styled = false;
 
 function buildIndex(): TextIndex {
   const nodes: Text[] = [];
@@ -178,13 +181,17 @@ function startingMatch(anchor: Range | undefined): number {
   return i >= 0 ? i : 0;
 }
 
+/** While true, the bar has the keyboard, unless focus has left it. */
 export function isFindOpen(): boolean {
   return bar !== null;
 }
 
-export function startFind(initial: string): void {
-  const stub = globalThis.__vimiumlike_stub!;
-  closeFind();
+export function startFind(): void {
+  if (!styled) {
+    void request({ kind: "findStyles" }).then((ok) => {
+      styled = ok;
+    });
+  }
   const root = document.createElement("div");
   root.className = "find";
   const prompt = document.createElement("span");
@@ -192,7 +199,6 @@ export function startFind(initial: string): void {
   const input = document.createElement("input");
   input.autocomplete = "off";
   input.spellcheck = false;
-  input.value = initial;
   const count = document.createElement("span");
   count.className = "count";
   if (__TEST__) {
@@ -200,12 +206,12 @@ export function startFind(initial: string): void {
     count.setAttribute("data-vl-find-count", "");
   }
   root.append(prompt, input, count);
-  stub.overlay().append(root);
+  overlay().append(root);
   bar = { root, input, count };
   input.focus();
-  if (initial) onFindInput();
 }
 
+/** The bar's text changed. */
 export function onFindInput(): void {
   if (!bar) return;
   const anchor = ranges[current];
@@ -216,15 +222,15 @@ export function onFindInput(): void {
   if (current >= 0) reveal(ranges[current]!);
 }
 
+/** Closes the bar if it is open, keeping highlights. */
 export function closeFind(): void {
   if (!bar) return;
   bar.root.remove();
   bar = null;
-  const stub = globalThis.__vimiumlike_stub;
-  stub?.releaseOverlay();
-  stub?.engineDone();
+  releaseOverlay();
 }
 
+/** Removes highlights; the query stays for `n` and `N`. */
 export function clearFind(): void {
   CSS.highlights.delete(ALL);
   CSS.highlights.delete(CURRENT);
@@ -233,33 +239,33 @@ export function clearFind(): void {
 }
 
 /** Keys while the bar has focus. True: handled here (prevent default); false: ordinary typing. */
-export function findKey(key: Key): boolean {
+export function findKey(event: KeyboardEvent): boolean {
   if (!bar) return false;
-  if (key.key === "Escape" || (key.key === "Backspace" && bar.input.value === "")) {
+  if (event.key === "Escape" || (event.key === "Backspace" && bar.input.value === "")) {
     clearFind();
     closeFind();
     return true;
   }
-  if (key.key === "Enter") {
+  if (event.key === "Enter") {
     closeFind();
     const match = ranges[current];
     if (match) accept(match);
     return true;
   }
   // Keep focus in the bar; Tab would move it into the page.
-  return key.key === "Tab";
+  return event.key === "Tab";
 }
 
+/** Moves to the next or previous match of the last query. */
 export function findNext(forward: boolean): void {
-  const stub = globalThis.__vimiumlike_stub!;
-  if (!query.trim()) return stub.hud("No search yet", 1500);
+  if (!query.trim()) return hud("No search yet", 1500);
   const selection = getSelection();
   // Ranges are live: if the current match was removed from the page, its range marks where it was.
   const anchor = ranges[current] ?? (selection?.rangeCount ? selection.getRangeAt(0) : undefined);
   ranges = search(query);
   if (ranges.length === 0) {
     clearFind();
-    return stub.hud(`No matches for “${query}”`, 2000);
+    return hud(`No matches for “${query}”`, 2000);
   }
   let next: number;
   if (!anchor) next = startingMatch(undefined);
@@ -267,7 +273,7 @@ export function findNext(forward: boolean): void {
   else next = ranges.findLastIndex((r) => r.compareBoundaryPoints(Range.START_TO_START, anchor) < 0);
   if (next < 0) {
     next = forward ? 0 : ranges.length - 1;
-    stub.hud(forward ? "Search wrapped to the top" : "Search wrapped to the bottom", 1200);
+    hud(forward ? "Search wrapped to the top" : "Search wrapped to the bottom", 1200);
   }
   current = next;
   paint();

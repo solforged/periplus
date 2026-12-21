@@ -32,8 +32,8 @@ export interface Env {
   extensionId: string;
   server: FixtureServer;
   url(path: string, host?: Host): string;
-  /** Opens `path` in a new tab. Waits for the stub's data-vl-mode unless `stub` is false (excluded hosts). */
-  open(path: string, options?: { host?: Host; stub?: boolean }): Promise<Page>;
+  /** Opens `path` in a new tab. Waits for the content script unless `waitForScript` is false (excluded hosts). */
+  open(path: string, options?: { host?: Host; waitForScript?: boolean }): Promise<Page>;
   /** The extension's live service worker (woken if it went idle). */
   worker(): Promise<Worker>;
   /** The focused window's active tab, as the browser sees it. */
@@ -101,10 +101,10 @@ export async function launch(generated: Record<string, string> = {}): Promise<En
       extensionId,
       server,
       url: server.url,
-      async open(path, { host = "localhost", stub = true } = {}) {
+      async open(path, { host = "localhost", waitForScript = true } = {}) {
         const page = await ctx.newPage();
         await page.goto(server.url(path, host));
-        if (stub) await waitForMode(page, "normal");
+        if (waitForScript) await waitForMode(page, "normal");
         return page;
       },
       worker,

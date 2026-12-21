@@ -86,7 +86,7 @@ test("Backspace un-narrows the hints", async () => {
   await until(async () => (await clicks(page)).length === 1, { message: "the full label to click one link" });
 });
 
-test("f and the label typed back to back, with the engine still loading, still activate", async () => {
+test("f and the label typed back to back on a fresh page activate", async () => {
   const page = await env().open("/single-link.html");
   await keys(page, "f");
   const [label] = await waitForHints(page, 1);
@@ -97,35 +97,12 @@ test("f and the label typed back to back, with the engine still loading, still a
   for (let round = 0; round < 3; round++) {
     await page.reload();
     await waitForMode(page, "normal");
-    // One call, no waiting in between: the engine is cold on a fresh document.
+    // One call, no waiting in between.
     await page.keyboard.type(`f${(label ?? "").toLowerCase()}`);
     await page.waitForURL(/\/target\.html$/);
     await page.goBack();
     await waitForMode(page, "normal");
   }
-});
-
-test("two-character labels typed straight after f on a cold engine hit the same link as on a warm one", async () => {
-  const page = await env().open("/narrow.html");
-  await keys(page, "f");
-  const labels = await waitForHints(page, 30);
-  const label = labels.find((l) => l.length >= 2) ?? "";
-  expect(label).not.toBe("");
-  await page.keyboard.press("Escape");
-  await waitForNoHints(page);
-
-  await page.reload();
-  await waitForMode(page, "normal");
-  await page.keyboard.type(`f${label.toLowerCase()}`);
-  const cold = await until(async () => (await clicks(page))[0], { message: "the cold run to click a link" });
-
-  await resetClicks(page);
-  await waitForMode(page, "normal");
-  await keys(page, "f");
-  await waitForHints(page, 30);
-  await typeLabel(page, label);
-  const warm = await until(async () => (await clicks(page))[0], { message: "the warm run to click a link" });
-  expect(cold).toBe(warm);
 });
 
 test("F opens the link in a background tab and leaves the current page in front", async () => {

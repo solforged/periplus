@@ -63,7 +63,7 @@ for (const c of CASES) {
     expect(seen.map((k) => k.key).join("")).toBe(TYPED);
     expect(seen.filter((k) => k.prevented)).toEqual([]);
 
-    // Hints would need the engine to load; give it time to (wrongly) show up.
+    // Give scrolling and hints time to (wrongly) show up.
     await Bun.sleep(400);
     expect((await scrollOf(page)).top).toBe(0);
     expect(await visibleHints(page)).toEqual([]);

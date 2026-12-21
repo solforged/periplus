@@ -327,7 +327,7 @@ test("typing / in a page text field types a slash and does not open the bar", as
   expect(await findCount(page)).toBeNull();
 });
 
-test("/needle typed in one go on a cold engine becomes the query", async () => {
+test("/needle typed in one go on a fresh page becomes the query", async () => {
   const page = await env().open("/find.html");
   for (let round = 0; round < 3; round++) {
     if (round > 0) {

@@ -1,8 +1,8 @@
 import { config } from "../config";
-import type { HintMode, Key } from "../shared/api";
-import { activate } from "./activate";
+import { activate, type HintMode } from "./activate";
 import { collectTargets, type Target } from "./collect";
 import { hintLabels } from "./labels";
+import { hud, overlay, releaseOverlay } from "./overlay";
 
 interface Marker {
   label: string;
@@ -25,25 +25,21 @@ function render(): void {
   }
 }
 
-export function stop(): void {
+/** While true, hints own the keyboard: every key goes to `hintKey`. */
+export function isHinting(): boolean {
+  return session !== null;
+}
+
+export function stopHints(): void {
   if (!session) return;
   session.container.remove();
   session = null;
-  const stub = globalThis.__vimiumlike_stub;
-  stub?.releaseOverlay();
-  stub?.engineDone();
+  releaseOverlay();
 }
 
 export function startHints(mode: HintMode): void {
-  session?.container.remove();
-  session = null;
-  const stub = globalThis.__vimiumlike_stub!;
   const targets = collectTargets();
-  if (targets.length === 0) {
-    stub.hud("Nothing to click here", 1500);
-    stub.engineDone();
-    return;
-  }
+  if (targets.length === 0) return hud("Nothing to click here", 1500);
   const labels = hintLabels(targets.length, config.hintChars);
   const container = document.createElement("div");
   const markers = targets.map((target, i): Marker => {
@@ -57,30 +53,33 @@ export function startHints(mode: HintMode): void {
     return { label, target, el };
   });
   container.append(...markers.map((m) => m.el));
-  stub.overlay().append(container);
+  overlay().append(container);
   session = { mode, markers, typed: "", container };
 }
 
-/** Narrows hints by typed label characters; activates on a full match. Swallows everything else. */
-export function onKey(key: Key): boolean {
+/**
+ * Narrows hints by typed label characters; activates on a full match. Swallows everything else, except
+ * that a modified key ends the hints and returns false: it belongs to the page or the browser.
+ */
+export function hintKey(event: KeyboardEvent): boolean {
   if (!session) return false;
-  if (key.modified) {
-    stop();
+  if (event.ctrlKey || event.altKey || event.metaKey) {
+    stopHints();
     return false;
   }
-  if (key.key === "Escape") {
-    stop();
+  if (event.key === "Escape") {
+    stopHints();
     return true;
   }
-  if (key.key === "Backspace") {
-    if (session.typed === "") stop();
+  if (event.key === "Backspace") {
+    if (session.typed === "") stopHints();
     else {
       session.typed = session.typed.slice(0, -1);
       render();
     }
     return true;
   }
-  const ch = key.key.toLowerCase();
+  const ch = event.key.toLowerCase();
   if (ch.length !== 1 || !config.hintChars.includes(ch)) return true;
   const typed = session.typed + ch;
   const matching = session.markers.filter((m) => m.label.startsWith(typed));
@@ -88,7 +87,7 @@ export function onKey(key: Key): boolean {
   const only = matching.length === 1 ? matching[0]! : null;
   if (only?.label === typed) {
     const { mode } = session;
-    stop();
+    stopHints();
     activate(only.target, mode);
     return true;
   }

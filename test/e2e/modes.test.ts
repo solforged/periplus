@@ -10,7 +10,7 @@ test("excluded hosts get no content script: no mode attribute, j does nothing", 
   await keys(control, "j");
   await until(async () => (await scrollOf(control)).top > 0, { message: "j to scroll on localhost" });
 
-  const page = await env().open("/scroll.html", { host: "excluded.localhost", stub: false });
+  const page = await env().open("/scroll.html", { host: "excluded.localhost", waitForScript: false });
   await Bun.sleep(500);
   expect(await modeOf(page)).toBeNull();
   await keys(page, "j");

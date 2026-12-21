@@ -44,14 +44,9 @@ async function handle(request: ContentRequest, tab: chrome.tabs.Tab & { id: numb
         throw err;
       }
       return { ok: true };
-    case "loadEngine": {
-      const target = { tabId: tab.id, frameIds: [0] };
-      await Promise.all([
-        chrome.scripting.executeScript({ target, files: ["engine.js"] }),
-        chrome.scripting.insertCSS({ target, files: ["engine.css"] }),
-      ]);
+    case "findStyles":
+      await chrome.scripting.insertCSS({ target: { tabId: tab.id, frameIds: [0] }, files: ["find.css"] });
       return { ok: true };
-    }
     case "paused":
       await chrome.action.setBadgeText({ tabId: tab.id, text: request.paused ? "II" : "" });
       return { ok: true };
@@ -74,20 +69,20 @@ chrome.commands.onCommand.addListener((command, tab) => {
   const message: BackgroundMessage | null =
     command === "toggle-pause" ? { kind: "togglePause" } : command === "focus-page" ? { kind: "focusPage" } : null;
   if (!message) return;
-  // No receiver means the stub is absent here (excluded site or browser page); there is nothing to toggle.
+  // No receiver means there is no content script here (excluded site or browser page); there is nothing to toggle.
   chrome.tabs.sendMessage(tab.id, message, { frameId: 0 }).catch((err: unknown) => console.debug(command, err));
 });
 
-// Static content scripts only reach pages loaded after install. Hand existing tabs a stub now; a
-// stub from the previous build tears itself down when the new one arrives.
+// Static content scripts only reach pages loaded after install. Inject into existing tabs now; the
+// new content script tears down one from a previous build.
 chrome.runtime.onInstalled.addListener(async () => {
   const injections: Promise<unknown>[] = [];
   for (const { id, url, discarded } of await chrome.tabs.query({ url: ["http://*/*", "https://*/*"] })) {
     if (id === undefined || url === undefined || discarded || EXCLUDED.some((re) => re.test(url))) continue;
     injections.push(
       chrome.scripting
-        .executeScript({ target: { tabId: id, frameIds: [0] }, files: ["stub.js"] })
-        .catch((err: unknown) => console.debug("stub injection skipped", url, err)),
+        .executeScript({ target: { tabId: id, frameIds: [0] }, files: ["content.js"] })
+        .catch((err: unknown) => console.debug("content script injection skipped", url, err)),
     );
   }
   await Promise.all(injections);

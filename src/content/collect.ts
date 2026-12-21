@@ -1,6 +1,6 @@
 // Finds what to hint: semantic controls plus cursor:pointer regions, visible in the viewport and
 // not covered by something else. One pass per root, positions read before styles, time-budgeted.
-import { composedParent, shadowRootOf } from "../shared/dom";
+import { composedParent, shadowRootOf } from "./dom";
 
 export interface Target {
   el: Element;

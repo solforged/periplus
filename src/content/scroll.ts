@@ -1,5 +1,5 @@
 import { config } from "../config";
-import { composedParent, deepActiveElement } from "../shared/dom";
+import { composedParent, deepActiveElement } from "./dom";
 
 export type Axis = "x" | "y";
 

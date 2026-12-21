@@ -9,7 +9,7 @@ export type ContentRequest =
   | { kind: "tab"; op: TabOp }
   | { kind: "openUrl"; url: string }
   | { kind: "omnibar"; mode: OmnibarMode }
-  | { kind: "loadEngine" }
+  | { kind: "findStyles" }
   | { kind: "paused"; paused: boolean };
 
 /** Messages the service worker sends to a tab's top-frame content script. */
@@ -30,8 +30,8 @@ export function parseContentRequest(value: unknown): ContentRequest | null {
       return typeof m.url === "string" ? { kind: "openUrl", url: m.url } : null;
     case "omnibar":
       return typeof m.mode === "string" && isOmnibarMode(m.mode) ? { kind: "omnibar", mode: m.mode } : null;
-    case "loadEngine":
-      return { kind: "loadEngine" };
+    case "findStyles":
+      return { kind: "findStyles" };
     case "paused":
       return typeof m.paused === "boolean" ? { kind: "paused", paused: m.paused } : null;
     default:

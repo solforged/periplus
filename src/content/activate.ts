@@ -1,7 +1,10 @@
-import type { HintMode } from "../shared/api";
-import { isTextEntry } from "../shared/dom";
 import { isOpenableUrl } from "../shared/messages";
 import type { Target } from "./collect";
+import { isTextEntry } from "./dom";
+import { copy, request } from "./io";
+import { hud } from "./overlay";
+
+export type HintMode = "open" | "newTab" | "yank";
 
 const IS_MAC = /Mac/.test(navigator.userAgent);
 
@@ -28,20 +31,17 @@ function click(el: Element, [x, y]: [number, number], newTab: boolean): void {
 }
 
 export function activate(target: Target, mode: HintMode): void {
-  const stub = globalThis.__vimiumlike_stub!;
   const { el } = target;
   const link = el.closest("a[href], area[href]");
   const url = link instanceof HTMLAnchorElement || link instanceof HTMLAreaElement ? link.href : null;
 
   if (mode === "yank") {
-    if (url) stub.copy(url, "Copied link");
-    else stub.copy(el.textContent?.trim() ?? "", "Copied text");
+    if (url) copy(url, "Copied link");
+    else copy(el.textContent?.trim() ?? "", "Copied text");
     return;
   }
   if (mode === "newTab" && url && isOpenableUrl(url)) {
-    void stub.send({ kind: "openUrl", url }).then((reply) => {
-      if (!reply.ok) stub.hud(reply.error, 3000);
-    });
+    void request({ kind: "openUrl", url });
     return;
   }
   // Synthetic mouse events do not focus text fields or open native pickers.
@@ -51,7 +51,7 @@ export function activate(target: Target, mode: HintMode): void {
     try {
       el.showPicker();
     } catch (err) {
-      stub.hud(`Could not open the list: ${err instanceof Error ? err.message : String(err)}`, 3000);
+      hud(`Could not open the list: ${err instanceof Error ? err.message : String(err)}`, 3000);
     }
     return;
   }

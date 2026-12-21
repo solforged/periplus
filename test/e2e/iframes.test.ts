@@ -1,4 +1,4 @@
-// Keys aimed at an iframe never reach the top frame's stub, and the stub never touches the top page for them.
+// Keys aimed at an iframe never reach the top frame's content script, which never acts on the top page for them.
 import { expect, test } from "bun:test";
 import type { Frame, Page } from "playwright-core";
 import { keys, modeOf, scrollOf, until } from "./harness";

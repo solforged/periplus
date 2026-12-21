@@ -25,7 +25,7 @@ const manifest = {
     {
       matches: SITES,
       exclude_matches: [...config.excludeMatches, ...(test ? ["http://excluded.localhost/*"] : [])],
-      js: ["stub.js"],
+      js: ["content.js"],
       run_at: "document_start",
       all_frames: false,
     },
@@ -45,7 +45,7 @@ await rm(out, { recursive: true, force: true });
 await mkdir(out, { recursive: true });
 
 const result = await Bun.build({
-  entrypoints: ["stub", "engine", "background", "popup"].map((name) => join(root, "src", name, "main.ts")),
+  entrypoints: ["content", "background", "popup"].map((name) => join(root, "src", name, "main.ts")),
   outdir: out,
   naming: "[dir].js",
   root: join(root, "src"),
@@ -61,7 +61,7 @@ if (!result.success) {
 }
 
 await Bun.write(join(out, "manifest.json"), JSON.stringify(manifest, null, 2));
-for (const file of ["popup/popup.html", "popup/popup.css", "engine/engine.css"])
+for (const file of ["popup/popup.html", "popup/popup.css", "content/find.css"])
   await copyFile(join(root, "src", file), join(out, file.slice(file.indexOf("/") + 1)));
 
 for (const output of result.outputs) console.log(`${output.path.slice(root.length + 1)}  ${output.size} B`);

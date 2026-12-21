@@ -1,4 +1,4 @@
-/** DOM predicates shared by the stub and the engine. Pure reads; no state. */
+/** DOM predicates. Pure reads; no state. */
 
 const NON_TEXT_INPUTS: Record<string, true> = {
   button: true,
