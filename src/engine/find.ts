@@ -160,6 +160,8 @@ function reveal(range: Range): void {
 function accept(range: Range): void {
   const selection = getSelection();
   selection?.removeAllRanges();
+  // The previous match's link may still have focus, and Enter would follow it.
+  if (document.activeElement instanceof HTMLAnchorElement) document.activeElement.blur();
   const parent = range.startContainer.parentElement;
   if (parent?.isContentEditable || range.endContainer.parentElement?.isContentEditable) return;
   const link = parent?.closest("a[href]");

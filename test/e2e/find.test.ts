@@ -162,6 +162,21 @@ test("Enter on a match below the fold scrolls it into view, and a match inside a
   expect((await highlights(page)).all).toBe(1);
 });
 
+test("n from a match in a link to one in plain text unfocuses the link, so Enter does not follow it", async () => {
+  const page = await env().open("/find.html");
+  await page.evaluate(() => {
+    document.body.innerHTML = '<p data-m="0"><a href="#followed">needle</a></p><p data-m="1">needle</p>';
+  });
+  await search(page, "needle", "1/2");
+  await page.keyboard.press("Enter");
+  await waitForMode(page, "normal");
+  await until(() => page.evaluate(() => document.activeElement?.localName === "a"), { message: "the link to be focused" });
+  await keys(page, "n");
+  await waitSelected(page, "1");
+  await page.keyboard.press("Enter");
+  expect(await page.evaluate(() => [document.activeElement?.localName, location.hash])).toEqual(["body", ""]);
+});
+
 test("Escape closes the bar and clears both highlights", async () => {
   const page = await env().open("/find.html");
   await search(page, "needle", "1/3");
