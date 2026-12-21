@@ -4,6 +4,7 @@
 import { mkdir, rm, copyFile } from "node:fs/promises";
 import { join } from "node:path";
 import { config } from "../src/config";
+import { matchPatternRegExp } from "../src/shared/match";
 import pkg from "../package.json";
 
 const test = process.argv.includes("--test");
@@ -11,6 +12,8 @@ const root = join(import.meta.dir, "..");
 const out = join(root, test ? "dist-test" : process.argv.includes("--bench") ? ".cache/bench-build" : "dist");
 
 const SITES = ["http://*/*", "https://*/*"];
+
+for (const { match } of config.pageFirst) matchPatternRegExp(match); // a typo would otherwise throw on every page
 
 const manifest = {
   manifest_version: 3,

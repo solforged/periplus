@@ -1,6 +1,7 @@
 // The content script: top frame only, document_start. Rule: when unsure, a key belongs to the page.
 import { config } from "../config";
 import type { Command } from "../shared/commands";
+import { matchPatternRegExp } from "../shared/match";
 import { parseBackgroundMessage } from "../shared/messages";
 import { deepActiveElement, isTextEntry, ownsKeys } from "./dom";
 import { clearFind, closeFind, findKey, findNext, isFindOpen, onFindInput, startFind } from "./find";
@@ -54,6 +55,8 @@ const ISOLATED_EVENTS = [
   "click",
 ];
 
+const PAGE_FIRST = [...config.pageFirst, ...(__TEST__ ? [{ match: "http://page-first.localhost/*", keys: "d" }] : [])];
+
 const TEXT_FIELDS =
   'input:not([type=hidden]):not([disabled]):not([readonly]), textarea:not([disabled]):not([readonly]), [contenteditable]:not([contenteditable="false"])';
 
@@ -65,6 +68,10 @@ function install(): void {
   let mode: Mode = "normal";
   let torn = false;
   const matcher = new KeyMatcher(buildTrie(config.keymap));
+  /** Set on sites whose own shortcuts come first. */
+  const pageFirst = PAGE_FIRST.find((site) => matchPatternRegExp(site.match).test(location.href));
+  /** On such a site: the next command is ours even so. */
+  let borrowed = false;
   /** KeyboardEvent.code of consumed keydowns, so the matching keyups are consumed too. */
   const swallowed = new Set<string>();
   /** The Escape keydown that left insert mode; it must not also blur the focused field. */
@@ -82,8 +89,9 @@ function install(): void {
   };
 
   const resetPending = (): void => {
-    if (!matcher.isPending) return;
+    if (!matcher.isPending && !borrowed) return;
     matcher.reset();
+    borrowed = false;
     hud("");
   };
 
@@ -144,8 +152,35 @@ function install(): void {
     },
   };
 
+  /** Consumes the key if it is part of a command, and runs the command it completes. */
+  const act = (event: KeyboardEvent, name: string): void => {
+    const inHud = matcher.isPending || borrowed;
+    const match = matcher.feed(name);
+    if (match.kind === "pending") {
+      consume(event);
+      return hud(match.keys);
+    }
+    borrowed = false;
+    if (inHud) hud("");
+    if (match.kind === "none") return;
+    consume(event);
+    ACTIONS[match.command](event);
+  };
+
+  /** On page-first sites, runs after the page's own listeners, unless one of them stopped the event. */
+  const afterPage = (event: KeyboardEvent): void => {
+    if (!event.isTrusted) return;
+    const name = keyName(event);
+    const active = deepActiveElement();
+    if (event.defaultPrevented || name === null || (active && ownsKeys(active))) return resetPending();
+    act(event, name);
+    swallowed.delete(event.code); // the page saw the key go down, so it has to see it come up
+    if (__TEST__) markMode();
+  };
+
   const handleKeydown = (event: KeyboardEvent): void => {
     if (!event.isTrusted) return;
+    window.removeEventListener("keydown", afterPage); // still there if the page stopped the last key
     if (!chrome.runtime?.id) return teardown(); // orphaned by an extension reload
     if (!event.repeat) releaseScroll(); // macOS sends no keyup for a key let go while Command is down
     if (isHinting()) {
@@ -181,13 +216,9 @@ function install(): void {
       }
       return;
     }
-    const wasPending = matcher.isPending;
-    const match = matcher.feed(name);
-    if (match.kind === "none") return;
-    consume(event);
-    if (match.kind === "pending") return hud(match.keys);
-    if (wasPending) hud("");
-    ACTIONS[match.command](event);
+    if (!pageFirst || borrowed) return act(event, name);
+    if (pageFirst.keys.includes(name)) return resetPending();
+    window.addEventListener("keydown", afterPage); // added anew for each key, so that it comes last
   };
 
   const onKeydown = (event: KeyboardEvent): void => {
@@ -240,7 +271,9 @@ function install(): void {
     if (top instanceof HTMLElement && top !== document.body) top.blur();
     window.focus();
     if (mode === "insert") mode = "normal";
-    hud("Keys: vimiumlike", 1000);
+    if (!pageFirst || mode === "paused") return hud("Keys: vimiumlike", 1000);
+    borrowed = true;
+    hud("Next command: vimiumlike");
   };
 
   const onMessage = (message: unknown, sender: chrome.runtime.MessageSender): undefined => {
@@ -265,6 +298,7 @@ function install(): void {
     if (torn) return;
     torn = true;
     for (const [type, fn, capture] of listeners) window.removeEventListener(type, fn as EventListener, capture);
+    window.removeEventListener("keydown", afterPage);
     chrome.runtime?.onMessage.removeListener(onMessage);
     closeAll();
     releaseScroll();

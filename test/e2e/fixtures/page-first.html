@@ -1,0 +1,21 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Page with shortcuts</title>
+<style>
+  body { margin: 0; }
+  .tall { height: 10000px; }
+</style>
+<script src="/keylog.js"></script>
+<input id="search" />
+<button id="button" onclick="window.__clicks.push('button')">Button</button>
+<div class="tall"></div>
+<script>
+  // The ways in which a page takes a key.
+  window.__ups = [];
+  window.addEventListener("keydown", (e) => { if (e.key === "j") e.preventDefault(); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "G") e.stopPropagation();
+    if (e.key === "i") document.getElementById("search").focus();
+  });
+  document.addEventListener("keyup", (e) => window.__ups.push(e.key));
+</script>

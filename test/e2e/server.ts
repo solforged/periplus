@@ -1,11 +1,12 @@
 // Fixture server: serves test/e2e/fixtures/* on 127.0.0.1 with a random port. Browsers reach it as
 // http://localhost:<port>/ (main origin), http://127.0.0.1:<port>/ (cross-origin iframes) and
-// http://excluded.localhost:<port>/ (the excluded host; *.localhost resolves to loopback in Chromium).
+// http://excluded.localhost:<port>/ (the excluded host) and http://page-first.localhost:<port>/ (a site whose
+// own shortcuts come first); *.localhost resolves to loopback in Chromium.
 import { join, resolve, sep } from "node:path";
 
 const FIXTURES = resolve(import.meta.dir, "fixtures");
 
-export type Host = "localhost" | "127.0.0.1" | "excluded.localhost";
+export type Host = "localhost" | "127.0.0.1" | "excluded.localhost" | "page-first.localhost";
 
 export interface FixtureServer {
   readonly port: number;

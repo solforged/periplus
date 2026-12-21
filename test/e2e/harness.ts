@@ -18,6 +18,8 @@ declare global {
   interface Window {
     /** Appended to by the fixtures' keylog.js: every keydown the page itself receives. */
     __keys: { key: string; prevented: boolean }[];
+    /** Appended to by page-first.html: the key of every keyup the page itself receives. */
+    __ups: string[];
     /** Appended to by eventlog.js: keyboard/input events the page's window and document listeners received. */
     __events: string[];
     /** Appended to by fixtures: ids of elements whose click handler ran. */

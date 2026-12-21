@@ -13,9 +13,16 @@ export const config = {
   excludeMatches: [
     "https://accounts.google.com/*",
     "https://account.proton.me/*",
-    "https://app.hey.com/*",
-    "https://muse.ai/*",
-    "https://read.readwise.io/*",
+  ],
+  /**
+   * Sites whose own shortcuts come first: a key acts here only if the page leaves it alone, which it shows
+   * by not canceling the event. `keys` always go to the page: those it acts on without canceling them, or
+   * may. The focus-page shortcut (Alt+Shift+K) gives the next command to vimiumlike all the same.
+   */
+  pageFirst: [
+    { match: "https://app.hey.com/*", keys: "x" }, // selects a thread; here it would close the tab
+    { match: "https://muse.ai/*", keys: "" },
+    { match: "https://read.readwise.io/*", keys: "bdfghlnortuyGHJLNOTX" },
   ],
   keymap: {
     j: "scrollDown",
