@@ -1,0 +1,20 @@
+{
+  "name": "vimiumlike",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun scripts/build.ts",
+    "build:test": "bun scripts/build.ts --test",
+    "check": "tsc --noEmit && oxlint src scripts test",
+    "test": "bun test src",
+    "e2e": "bun run build:test && bun test --timeout 30000 test/e2e",
+    "bench": "bun run build:test && bun test/e2e/bench.ts"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.5.0",
+    "@types/chrome": "^0.3.10",
+    "playwright-core": "^1.66.1",
+    "typescript": "^7.1.2"
+  }
+}

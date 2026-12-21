@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Iframes</title>
+<style>
+  body { margin: 0; }
+  iframe { display: block; width: 400px; height: 100px; margin: 8px; border: 1px solid #888; }
+  .tall { height: 8000px; }
+</style>
+<script src="/keylog.js"></script>
+<iframe id="with-input"></iframe>
+<iframe id="plain"></iframe>
+<div class="tall"></div>
+<script>
+  // The iframes live on 127.0.0.1, a different site from this page (localhost).
+  const origin = `http://127.0.0.1:${location.port}`;
+  document.getElementById("with-input").src = `${origin}/frame-input.html`;
+  document.getElementById("plain").src = `${origin}/frame-plain.html`;
+</script>

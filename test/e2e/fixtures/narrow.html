@@ -1,0 +1,23 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Many links</title>
+<style>
+  body { margin: 0; padding: 8px; font: 14px sans-serif; }
+  a { display: inline-block; width: 120px; margin: 4px 8px 12px 0; }
+</style>
+<script src="/keylog.js"></script>
+<div id="links"></div>
+<script>
+  // More links than hint characters, so labels need two characters.
+  for (let i = 1; i <= 30; i++) {
+    const a = document.createElement("a");
+    a.href = `#n${i}`;
+    a.id = `n${i}`;
+    a.textContent = `Link ${i}`;
+    a.addEventListener("click", (e) => {
+      e.preventDefault();
+      window.__clicks.push(a.id);
+    });
+    document.getElementById("links").append(a);
+  }
+</script>

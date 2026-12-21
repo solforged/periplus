@@ -1,0 +1,43 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Hints</title>
+<style>
+  body { margin: 0; height: 9000px; font: 16px sans-serif; position: relative; }
+  .row { margin: 8px; }
+  .row > * { display: inline-block; margin: 0 12px 0 0; vertical-align: middle; }
+  #role-button { padding: 4px 8px; border: 1px solid #888; }
+  #pointer { padding: 4px 8px; background: #ddd; cursor: pointer; }
+  .card { position: relative; width: 200px; height: 40px; margin: 8px; }
+  .cover { position: absolute; inset: -10px; background: #ccc; }
+  #offscreen-left { position: absolute; left: -5000px; top: 200px; }
+  #offscreen-below { position: absolute; left: 0; top: 5000px; }
+</style>
+<script src="/keylog.js"></script>
+
+<!-- These five are visible clickables: each must get exactly one hint. -->
+<div class="row">
+  <a id="link-one" href="#one">Link one</a>
+  <a id="link-two" href="#two">Link two</a>
+  <button id="button">Button</button>
+  <div id="role-button" role="button" tabindex="0">Role button</div>
+  <div id="pointer">Pointer div</div>
+</div>
+
+<!-- None of these may get a hint. -->
+<div class="row">
+  <button id="hidden-display" style="display: none">display none</button>
+  <a id="hidden-visibility" href="#v" style="visibility: hidden">visibility hidden</a>
+  <button id="hidden-opacity" style="opacity: 0">opacity zero</button>
+</div>
+<button id="offscreen-left">off-screen left</button>
+<button id="offscreen-below">below the fold</button>
+<div class="card"><button id="occluded">covered</button><div class="cover"></div></div>
+
+<script>
+  for (const el of document.querySelectorAll("a, button, #role-button, #pointer")) {
+    el.addEventListener("click", (e) => {
+      e.preventDefault();
+      window.__clicks.push(el.id);
+    });
+  }
+</script>

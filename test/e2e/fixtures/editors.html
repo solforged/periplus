@@ -1,0 +1,38 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Editors</title>
+<style>
+  body { margin: 0; padding: 8px; }
+  .row { margin: 6px 0; }
+  .box { display: inline-block; min-width: 240px; min-height: 24px; border: 1px solid #888; padding: 2px; }
+  .tall { height: 8000px; }
+</style>
+<script src="/keylog.js"></script>
+<div class="row"><input id="input" type="text" /></div>
+<div class="row"><textarea id="textarea" rows="2"></textarea></div>
+<div class="row"><div id="contenteditable" class="box" contenteditable="true"></div></div>
+<div class="row"><div id="combobox" class="box" role="combobox" tabindex="0" aria-expanded="false" aria-controls="listbox">combobox</div></div>
+<div class="row">
+  <div id="listbox" class="box" role="listbox" aria-label="Choices">
+    <div id="option" role="option" tabindex="0" aria-selected="true">option one</div>
+    <div role="option" tabindex="-1" aria-selected="false">option two</div>
+  </div>
+</div>
+<div class="row"><div id="edit-context" class="box" tabindex="0">EditContext editor</div></div>
+<div class="row"><div id="closed-div"></div></div>
+<div class="row"><closed-field id="closed-custom"></closed-field></div>
+<div class="tall"></div>
+<script>
+  document.getElementById("edit-context").editContext = new EditContext();
+  const closedInput = (host) => {
+    const root = host.attachShadow({ mode: "closed", delegatesFocus: true });
+    const input = document.createElement("input");
+    input.type = "text";
+    root.append(input);
+    return input;
+  };
+  window.__closedInputs = {
+    div: closedInput(document.getElementById("closed-div")),
+    custom: closedInput(document.getElementById("closed-custom")),
+  };
+</script>
