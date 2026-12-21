@@ -51,7 +51,7 @@ export interface EngineApi {
    * prevent the default action (hints: consume entirely); false lets it through.
    */
   onKey(key: Key): boolean;
-  /** Ends any engine mode. */
+  /** Ends any engine mode and removes find highlights. */
   stop(): void;
 }
 

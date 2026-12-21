@@ -279,7 +279,7 @@ function install(): void {
   };
 
   const togglePause = (): void => {
-    if (mode === "hints") globalThis.__vimiumlike_engine?.stop();
+    currentEngine()?.stop();
     resetPending();
     const paused = mode !== "paused";
     setMode(paused ? "paused" : "normal");
@@ -320,7 +320,7 @@ function install(): void {
     torn = true;
     for (const [type, fn, capture] of listeners) window.removeEventListener(type, fn as EventListener, capture);
     chrome.runtime?.onMessage.removeListener(onMessage);
-    if (mode === "hints") globalThis.__vimiumlike_engine?.stop();
+    currentEngine()?.stop();
     glideStop();
     removeOverlay();
     if (globalThis.__vimiumlike_stub === api) globalThis.__vimiumlike_stub = undefined;

@@ -14,6 +14,7 @@ const engine: EngineApi = {
   onKey: (key) => (isFindOpen() ? findKey(key) : hintKey(key)),
   stop: () => {
     stopHints();
+    clearFind();
     closeFind();
   },
 };

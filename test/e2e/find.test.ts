@@ -282,6 +282,26 @@ test("the page's own listeners receive nothing while typing in the bar", async (
   expect(await page.evaluate(() => window.__events)).toEqual([]);
 });
 
+test("pausing with the bar open closes it and clears the highlights; resuming brings keys back", async () => {
+  const page = await env().open("/find.html");
+  await search(page, "needle", "1/3");
+  const worker = await env().worker();
+  const togglePause = () =>
+    worker.evaluate(async () => {
+      const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+      if (tab?.id === undefined) throw new Error("no active tab");
+      await chrome.tabs.sendMessage(tab.id, { kind: "togglePause" }, { frameId: 0 });
+    });
+  await togglePause();
+  await waitForMode(page, "paused");
+  expect(await findCount(page)).toBeNull();
+  expect((await highlights(page)).all).toBe(0);
+  await togglePause();
+  await waitForMode(page, "normal");
+  await keys(page, "j");
+  await until(async () => (await scrollOf(page)).top > 0, { message: "j to scroll after resuming" });
+});
+
 test("typing / in a page text field types a slash and does not open the bar", async () => {
   const page = await env().open("/find.html");
   await page.locator("#page-input").focus();
