@@ -12,16 +12,8 @@ const resetClicks = (page: Page) =>
     window.__clicks.length = 0;
   });
 
-test("f shows one hint per visible clickable and none for hidden, off-screen, or covered ones", async () => {
-  const page = await env().open("/hints.html");
-  await keys(page, "f");
-  const labels = await waitForHints(page, VISIBLE_CLICKABLES.length);
-  expect(new Set(labels).size).toBe(labels.length);
-  expect(await modeOf(page)).toBe("hints");
-});
-
-test("typing a hint's label activates the element it marks, for every hinted element", async () => {
-  const page = await env().open("/hints.html");
+/** Activates every hint on the page, one `f` each, and returns the ids of the elements clicked, sorted. */
+async function activateEach(page: Page): Promise<string[]> {
   await keys(page, "f");
   const count = (await waitForHints(page)).length;
   await page.keyboard.press("Escape");
@@ -35,14 +27,33 @@ test("typing a hint's label activates the element it marks, for every hinted ele
     await typeLabel(page, labels[i] ?? "");
     await until(async () => (await clicks(page)).length > 0, { message: `a click after typing "${labels[i]}"` });
     await waitForNoHints(page);
-    await Bun.sleep(50);
+    await Bun.sleep(50); // time for a second click to (wrongly) arrive
     const seen = await clicks(page);
     expect(seen).toHaveLength(1);
     activated.push(seen[0] ?? "");
     await waitForMode(page, "normal");
   }
+  return activated.sort();
+}
+
+test("f shows one hint per visible clickable and none for hidden, off-screen, or covered ones", async () => {
+  const page = await env().open("/hints.html");
+  await keys(page, "f");
+  const labels = await waitForHints(page, VISIBLE_CLICKABLES.length);
+  expect(new Set(labels).size).toBe(labels.length);
+  expect(await modeOf(page)).toBe("hints");
+});
+
+test("typing a hint's label activates the element it marks, for every hinted element", async () => {
+  const page = await env().open("/hints.html");
   // Exactly the five visible clickables: hidden, off-screen and covered elements never had a hint.
-  expect(activated.sort()).toEqual([...VISIBLE_CLICKABLES].sort());
+  expect(await activateEach(page)).toEqual([...VISIBLE_CLICKABLES].sort());
+});
+
+test("content on screen is hinted even when its ancestors' boxes are scrolled off screen", async () => {
+  const page = await env().open("/floating.html");
+  await page.evaluate(() => scrollTo(0, 3000));
+  expect(await activateEach(page)).toEqual(["in-contents", "in-zero-height", "overflowing", "panel-button", "panel-pointer"]);
 });
 
 test("Escape removes the hints and keys go back to normal", async () => {

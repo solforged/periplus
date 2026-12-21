@@ -1,0 +1,31 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Floating</title>
+<style>
+  /* One viewport high: everything further down overflows <body>, whose box scrolls off screen. */
+  html, body { margin: 0; height: 100%; font: 16px sans-serif; }
+  section { height: 60px; }
+  .fixed { position: fixed; left: 20px; }
+  .pointer { width: 160px; height: 24px; cursor: pointer; background: #ddd; }
+</style>
+<script src="/keylog.js"></script>
+
+<!-- Scrolled off screen, but the panel inside it is not. The button gives away the pointer div beside it. -->
+<section>
+  <div class="fixed" style="top: 20px">
+    <button id="panel-button">Button</button>
+    <div id="panel-pointer" class="pointer">Pointer in a fixed panel</div>
+  </div>
+</section>
+<!-- Wrappers without a box of their own. -->
+<div style="height: 0"><div id="in-zero-height" class="fixed pointer" style="top: 120px">In a zero-height wrapper</div></div>
+<div style="display: contents"><div id="in-contents" class="fixed pointer" style="top: 180px">In display: contents</div></div>
+
+<div style="height: 3200px"></div>
+<section><div id="overflowing" class="pointer">Overflows the body</div></section>
+<div style="height: 3000px"></div>
+<section><div id="far-below" class="pointer">Off screen</div></section>
+
+<script>
+  for (const el of document.querySelectorAll("[id]")) el.addEventListener("click", () => window.__clicks.push(el.id));
+</script>

@@ -1,5 +1,6 @@
-// Finds what to hint: semantic controls plus cursor:pointer regions, visible in the viewport and
-// not covered by something else. One pass per root, positions read before styles, time-budgeted.
+// Finds what to hint: semantic controls plus cursor:pointer regions, visible in the viewport and not
+// covered by something else. A selector finds the controls anywhere in the document. Only computed
+// styles reveal cursor:pointer, so that search skips subtrees that are off screen.
 import { composedParent, shadowRootOf } from "./dom";
 
 export interface Target {
@@ -53,7 +54,6 @@ const SELECTOR = [
 ].join(",");
 
 const MIN_SIZE = 3;
-const POINTER_BUDGET_MS = 25;
 const OCCLUSION_BUDGET_MS = 40;
 /** Ancestors this close to a descendant's box make the descendant a duplicate hint. */
 const SAME_BOX_PX = 4;
@@ -112,40 +112,61 @@ function reachablePoint(t: Target): [number, number] | null {
 export function collectTargets(): Target[] {
   const vw = innerWidth;
   const vh = innerHeight;
-  const roots: (Document | ShadowRoot)[] = [document];
-  const candidates = new Set<Element>();
-  const all: Element[] = [];
-  for (let i = 0; i < roots.length; i++) {
-    const root = roots[i]!;
-    for (const el of root.querySelectorAll(SELECTOR)) candidates.add(el);
-    for (const el of root.querySelectorAll("*")) {
-      all.push(el);
-      const shadow = shadowRootOf(el);
-      if (shadow) roots.push(shadow);
-    }
-  }
-
   const found = new Map<Element, Target>();
   const add = (el: Element): void => {
     const box = visibleBox(el, vw, vh);
     if (box && el.checkVisibility(VISIBILITY))
       found.set(el, { el, ...box, point: [(box.left + box.right) / 2, (box.top + box.bottom) / 2] });
   };
-  for (const el of candidates) add(el);
 
-  // Script-driven controls with no semantics: the outermost cursor:pointer element of a region.
-  const pointerDeadline = performance.now() + POINTER_BUDGET_MS;
-  for (let i = 0; i < all.length; i++) {
-    if ((i & 127) === 0 && performance.now() > pointerDeadline) break;
-    const el = all[i]!;
-    if (candidates.has(el) || el === document.body || el === document.documentElement) continue;
-    const r = el.getBoundingClientRect();
-    if (r.width < MIN_SIZE || r.height < MIN_SIZE || r.bottom <= 0 || r.right <= 0 || r.top >= vh || r.left >= vw) continue;
-    if (r.width * r.height > vw * vh * 0.5) continue; // page-sized containers are not controls
-    if (getComputedStyle(el).cursor !== "pointer") continue;
+  /** Script-driven controls with no semantics: the outermost cursor:pointer element of a region. */
+  const isPointerRegion = (el: Element, r: DOMRect): boolean => {
+    if (el === document.body || el === document.documentElement) return false;
+    if (r.width < MIN_SIZE || r.height < MIN_SIZE) return false;
+    if (r.width * r.height > vw * vh * 0.5) return false; // page-sized containers are not controls
+    if (getComputedStyle(el).cursor !== "pointer") return false;
     const parent = el.parentElement;
-    if (parent && getComputedStyle(parent).cursor === "pointer") continue;
-    if (!el.closest(SELECTOR)) add(el);
+    if (parent && getComputedStyle(parent).cursor === "pointer") return false;
+    return el.closest(SELECTOR) === null;
+  };
+
+  const offScreen = (r: DOMRect): boolean => r.bottom <= 0 || r.right <= 0 || r.top >= vh || r.left >= vw;
+  const walked = new Set<Element>();
+  /** Adds the pointer regions under `el`, and everything in shadow roots there, unless `el` is off screen. */
+  const walk = (el: Element): void => {
+    if (walked.has(el)) return;
+    const r = el.getBoundingClientRect();
+    if (r.width === 0 || r.height === 0) {
+      // Zero-size wrappers and display: contents can have visible children.
+      if (getComputedStyle(el).display === "none") return;
+    } else if (offScreen(r)) {
+      // Content overflows to the right and below, e.g. out of a body that is one viewport high.
+      const right = r.left + Math.max(r.width, el.scrollWidth);
+      const bottom = r.top + Math.max(r.height, el.scrollHeight);
+      if (r.top >= vh || r.left >= vw || bottom <= 0 || right <= 0) return;
+    } else if (isPointerRegion(el, r)) {
+      add(el);
+    }
+    walked.add(el);
+    const shadow = shadowRootOf(el);
+    if (shadow) {
+      for (const control of shadow.querySelectorAll(SELECTOR)) add(control);
+      for (let child = shadow.firstElementChild; child; child = child.nextElementSibling) walk(child);
+    }
+    for (let child = el.firstElementChild; child; child = child.nextElementSibling) walk(child);
+  };
+
+  for (const el of document.querySelectorAll(SELECTOR)) add(el);
+  walk(document.documentElement);
+  // A fixed panel can be on screen while its ancestors are not. A visible control in a skipped area
+  // gives it away: walk from the outermost on-screen ancestor of that control.
+  for (const el of found.keys()) {
+    if (walked.has(el)) continue;
+    let top = el;
+    for (let node = composedParent(el); node && !(node instanceof Element && walked.has(node)); node = composedParent(node)) {
+      if (node instanceof Element && !offScreen(node.getBoundingClientRect())) top = node;
+    }
+    walk(top);
   }
 
   // Drop duplicates: a descendant with (nearly) its ancestor's box, and labels whose control is hinted.
